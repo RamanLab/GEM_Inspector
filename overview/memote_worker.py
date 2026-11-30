@@ -4,7 +4,7 @@ Usage (done for you by overview/memote_jobs.py):
 
     python -m overview.memote_worker <model_file> <out_dir> <solver_mode>
 
-solver_mode is "default" (the model's own solver) or "glpk_exact". Two files
+solver_mode is "default" (glpk, as the memote command line) or "glpk_exact". Two files
 are written to <out_dir> on success:
 
     result.json   a compact summary the Overview tab renders
@@ -188,10 +188,7 @@ def main(argv):
     started = time.time()
     _write_progress("loading")
 
-    from core import solver_config
     from core.shared import load_uploaded_model
-
-    solver_config.apply()  # same solver choice as the app (GEM_SOLVER)
 
     sbml_version = None
     model = None
@@ -208,8 +205,9 @@ def main(argv):
     if model is None:
         model = load_uploaded_model(model_path)
 
-    if solver_mode == "glpk_exact":
-        model.solver = "glpk_exact"
+    # The same solver the memote command line uses by default (its --solver option defaults to glpk), so a run
+    # here behaves like a run in a terminal. "glpk_exact" is the retry after a crash.
+    model.solver = "glpk_exact" if solver_mode == "glpk_exact" else "glpk"
 
     from memote.suite.api import snapshot_report, test_model
     from memote.suite.reporting import ReportConfiguration

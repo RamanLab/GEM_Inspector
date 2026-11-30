@@ -521,3 +521,8 @@ td.num, th[data-key="lower_bound"], th[data-key="upper_bound"], th[data-key="wt_
 #benchCard { display:block; }
 #benchCard > * { margin-bottom:12px; }
 #benchMediumBox, #cmpbMediumBox { margin-bottom:12px; }
+
+.memote-todo { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:8px; background:#fff; }
+.memote-todo-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.memote-todo ul { margin:6px 0 0 18px; padding:0; font-size:13px; }
+.memote-todo li { margin-bottom:4px; }

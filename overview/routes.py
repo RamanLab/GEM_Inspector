@@ -192,7 +192,8 @@ def api_analyze():
 def api_memote_start(model_id):
     if model_id not in MODEL_CACHE:
         return jsonify({"error": "Model not found or expired. Please re-analyze the model."}), 404
-    job, err = memote_jobs.start_job(model_id)
+    body = request.get_json(silent=True) or {}
+    job, err = memote_jobs.start_job(model_id, fast=bool(body.get("fast")), rerun=bool(body.get("rerun")))
     if err:
         return jsonify({"error": err}), 400
     return jsonify(memote_jobs.job_state(model_id))
