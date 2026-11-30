@@ -58,7 +58,7 @@ class QCSettings:
 class QCSections:
     essentiality: bool = True      # close each exchange and re-solve
     minimal_medium: bool = True    # smallest nutrient set for full growth
-    network_gaps: bool = True      # blocked reactions (FVA) and dead-end metabolites
+    network_gaps: bool = True      # blocked reactions (spectra_cc) and dead-end metabolites
     demand_sink: bool = True       # demand / sink reactions and their essentiality
     balance: bool = True           # mass / charge balance of every reaction
 

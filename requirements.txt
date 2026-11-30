@@ -1,5 +1,7 @@
 Flask>=3.0,<4
-cobra>=0.31,<0.33
+# Blocked-reaction detection uses cobra.flux_analysis.spectra_cc (install from
+# opencobra/cobrapy@devel until the next COBRApy release > 0.32.1 on PyPI).
+cobra>=0.31
 python-libsbml>=5.20
 gunicorn>=22
 memote>=0.17,<0.18

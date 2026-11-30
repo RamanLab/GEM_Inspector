@@ -23,7 +23,7 @@ Every entry below links to the section that describes it in detail.
 | Module | Capabilities |
 |---|---|
 | [Overview](guide/overview.md) | Model statistics, metabolite, reaction and gene tables, objective, optional MEMOTE quality score, applied medium. |
-| [Diagnostics and comparative analyses](guide/diagnostics.md) | Minimal medium, exchange essentiality, [network gaps](methods/network-gaps.md) (GapFind dead ends and FVA blocked reactions), reaction balance and audit, biomass precursors, FROG report. |
+| [Diagnostics and comparative analyses](guide/diagnostics.md) | Minimal medium, exchange essentiality, [network gaps](methods/network-gaps.md) (GapFind dead ends and `spectra_cc` blocked reactions), reaction balance and audit, biomass precursors, FROG report. |
 | [Debugging toolkit](guide/debugging.md) | Exchange debugging, [pathway tracer](methods/tracing.md) with knockouts and compartment view, two-model comparison. |
 | [Annotation and translation](guide/annotation.md) | Namespace detection, MetaNetX-based translation, SEED to VMH conversion. |
 | [Reports and exports](guide/reports.md) | Self-contained HTML reports, Excel workbooks, CSV exports, multi-model comparison. |

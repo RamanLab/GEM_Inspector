@@ -2,20 +2,20 @@
 
   1. Dead-end metabolites: GapFind (gapfind.py), each classed as root or
      inherited no-production / no-consumption.
-  2. Blocked reactions: FVA with the objective not constrained (every reaction
-     that cannot carry flux under the current bounds), then split into those
-     linked to a dead end and those that are not (subclasses come later).
+  2. Blocked reactions: SPECTRA consistency check (cobra.flux_analysis.spectra_cc)
+     finding every reaction that cannot carry steady-state flux under the
+     current bounds, then split into those linked to a dead end and those that
+     are not (subclasses come later).
 
-Each step runs on its own, so the tab can show the dead ends before the FVA
-starts. The FVA is the same one the FROG report can request (fraction 0), so
-whichever runs first saves the other.
+Each step runs on its own, so the tab can show the dead ends before the
+blocked-reaction check starts.
 """
 from annotation.naming import clean_metabolite_display_name, compartment_display_name
 from annotation.namespace_mapping import detect_metabolite_namespace_and_map, detect_reaction_namespace_and_map
 from core.memo import not_error, remember
 from core.shared import classify_reactions, safe_float, subsystem_value
-from diagnostics.frog import compute_frog_fva
 from diagnostics.gapfind import CLASS_LABELS, compute_dead_ends
+from diagnostics.solver_utils import run_with_exact_solver
 
 BLOCKED_LABELS = {"dead_end_linked": "Dead-end-linked", "not_dead_end_linked": "Not dead-end-linked"}
 
@@ -52,6 +52,33 @@ def compute_dead_end_report(model):
     }
 
 
+def compute_blocked_ids(model, zero_cutoff=None):
+    """Sorted IDs of reactions that cannot carry steady-state flux under the
+    model's current bounds, found with COBRApy's spectra_cc."""
+    cutoff = model.tolerance if zero_cutoff is None else zero_cutoff
+    return remember(model, ("blocked_ids", cutoff), lambda: _compute_blocked_ids(model, cutoff))
+
+
+def _compute_blocked_ids(model, cutoff):
+    try:
+        from cobra.flux_analysis.spectra_cc import spectra_cc
+    except ImportError as exc:
+        raise RuntimeError(
+            "Blocked-reaction detection uses cobra.flux_analysis.spectra_cc, which is not available "
+            "in this COBRApy build. Install COBRApy from opencobra/cobrapy@devel (until the next PyPI "
+            "release); see the installation guide."
+        ) from exc
+    if not model.reactions:
+        return []
+    tol = max(1e-4, 10.0 * cutoff)
+    consistent = run_with_exact_solver(
+        model,
+        lambda: spectra_cc(model, tol=tol, zero_cutoff=cutoff, seed=0),
+    )
+    consistent_ids = {r.id for r in consistent.reactions}
+    return sorted(r.id for r in model.reactions if r.id not in consistent_ids)
+
+
 def compute_blocked_report(model, zero_cutoff=None):
     """Memoized per model and cutoff. Needs no earlier analysis: the dead ends
     it links to are computed (once) if they are not there yet."""
@@ -63,10 +90,8 @@ def _compute_blocked_report(model, zero_cutoff):
     dead_ends = compute_dead_ends(model)
     if "error" in dead_ends:
         return dead_ends
-    fva = compute_frog_fva(model, 0.0)
     cutoff = model.tolerance if zero_cutoff is None else zero_cutoff
-    blocked_ids = sorted(r["id"] for r in fva["reactions"]
-                         if abs(r["minimum"] or 0.0) < cutoff and abs(r["maximum"] or 0.0) < cutoff)
+    blocked_ids = compute_blocked_ids(model, cutoff)
 
     reaction_types = classify_reactions(model)
     _, _, _, rxn_to_mnx = detect_reaction_namespace_and_map(model)
@@ -94,8 +119,8 @@ def _compute_blocked_report(model, zero_cutoff):
         "blocked_reactions": rows,
         "zero_cutoff": safe_float(cutoff),
         "note": (
-            f"{len(rows)} blocked reaction(s): they cannot carry flux under the model's current bounds (flux "
-            "variability analysis). Dead-end-linked means the reaction involves a dead-end metabolite. Blocked "
+            f"{len(rows)} blocked reaction(s): they cannot carry flux under the model's current bounds (SPECTRA "
+            "consistency check). Dead-end-linked means the reaction involves a dead-end metabolite. Blocked "
             "reactions are relative to the medium currently applied to the model."
         ),
     }

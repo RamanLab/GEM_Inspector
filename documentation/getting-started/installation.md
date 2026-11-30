@@ -32,6 +32,15 @@ GEM Inspector is a Python (Flask) application that serves a web interface on the
 
 ## 3. Install and start
 
+!!! important "COBRApy version for blocked-reaction detection (`spectra_cc`)"
+    Blocked-reaction identification uses `cobra.flux_analysis.spectra_cc`, which is currently on COBRApy's `devel` branch pending the next PyPI release after `0.32.1`. Until that release is published on PyPI (and `git` is on your `PATH`), install COBRApy from `devel` inside the `.venv` environment:
+
+    ```bash
+    python -m pip install "git+https://github.com/opencobra/cobrapy.git@devel"
+    ```
+
+    If you start the application with `run.sh` or `run.bat`, activate `.venv` once beforehand (or afterwards) and run the command above; once the next COBRApy release ships on PyPI, `requirements.txt` will pull it automatically.
+
 ### One-step launcher
 
 The repository contains launcher scripts that create a virtual environment named `.venv`, install `requirements.txt` and start the application.
@@ -62,6 +71,7 @@ The manual procedure is preferable when a particular Python interpreter or solve
     .venv\Scripts\Activate.ps1
     python -m pip install --upgrade pip
     python -m pip install -r requirements.txt
+    python -m pip install "git+https://github.com/opencobra/cobrapy.git@devel"
     python app.py
     ```
 
@@ -75,6 +85,7 @@ The manual procedure is preferable when a particular Python interpreter or solve
     source .venv/bin/activate
     python -m pip install --upgrade pip
     python -m pip install -r requirements.txt
+    python -m pip install "git+https://github.com/opencobra/cobrapy.git@devel"
     python app.py
     ```
 

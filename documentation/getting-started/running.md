@@ -19,7 +19,7 @@ The server listens on `127.0.0.1:5000` and runs in Flask debug mode, which reloa
 
 ![Summary view](../assets/summary.png)
 
-Every analysis can be started in any order and is independent of the others. Where two analyses need the same intermediate result, for example the flux variability analysis used by both the blocked-reaction step and the FROG report, the result is computed once for the loaded model and reused.
+Every analysis can be started in any order and is independent of the others. Where two analyses need the same intermediate result, for example the GapFind dead-end classification or single-reaction knockout growth, the result is computed once for the loaded model and reused.
 
 !!! info "The model is never modified"
     Hypothetical changes, such as a knockout or a different medium for a single test, are applied in a temporary context and reverted. The loaded model remains as uploaded (plus the medium chosen at upload).

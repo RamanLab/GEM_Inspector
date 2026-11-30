@@ -61,8 +61,8 @@ def _run_task(name, model):
     if name == "dead_ends":
         result = compute_dead_ends(model)
     elif name == "fva":
-        compute_frog_fva(model, 0.0)
         result = compute_blocked_report(model)
+        compute_frog_fva(model, 0.0)
     else:  # frog
         compute_frog_objective(model)
         compute_frog_fva(model, 1.0)
@@ -186,12 +186,15 @@ def results(model):
     metabolite's class."""
     out = {}
     fva = recall(model, ("frog_fva", 0.0))
-    if fva:
+    blocked = recall(model, ("blocked_ids", model.tolerance))
+    if fva or blocked is not None:
         cutoff = model.tolerance
-        ranges = {r["id"]: [r["minimum"], r["maximum"]] for r in fva["reactions"]}
+        ranges = {r["id"]: [r["minimum"], r["maximum"]] for r in fva["reactions"]} if fva else {}
+        if blocked is None:
+            blocked = [i for i, (lo, hi) in ranges.items() if abs(lo or 0.0) < cutoff and abs(hi or 0.0) < cutoff]
         out["fva"] = {
             "ranges": ranges,
-            "blocked": [i for i, (lo, hi) in ranges.items() if abs(lo or 0.0) < cutoff and abs(hi or 0.0) < cutoff],
+            "blocked": blocked,
         }
     gaps = recall(model, "gapfind")
     if gaps and "classes" in gaps:

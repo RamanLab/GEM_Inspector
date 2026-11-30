@@ -29,7 +29,8 @@ Where two analyses need the same expensive quantity, it is computed once.
 
 | Quantity | Used by |
 |---|---|
-| Flux variability analysis at 0 % of the optimum | Blocked reactions; FROG flux variability (at the same cut-off) |
+| Blocked-reaction consistency check (`spectra_cc`) | Network gaps tab, Reactions table & pathway maps, model report, multi-model comparison |
+| Flux variability analysis at 0 % of the optimum | Reactions table flux ranges, pathway map tooltips, FROG flux variability (at 0 %) |
 | Single reaction knockout growth | Exchange essentiality, demand and sink audit, FROG reaction deletions |
 | GapFind classification | Network gaps tab, blocked-reaction grouping, model report, multi-model comparison |
 

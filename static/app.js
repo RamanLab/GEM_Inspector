@@ -1478,8 +1478,8 @@ function renderMinimalMediumTable(components) {
 // Network Gaps tab (on request). Two steps, shown as they finish:
 //   1. dead-end metabolites (GapFind), each as root / downstream no-production
 //      or root / upstream no-consumption;
-//   2. blocked reactions (flux variability), split into dead-end-linked and
-//      not dead-end-linked.
+//   2. blocked reactions (SPECTRA consistency check), split into dead-end-linked
+//      and not dead-end-linked.
 // Class chips (gap_classes.js) filter the tables, which export to CSV on their own.
 // ---------------------------------------------------------------------------
 
@@ -1524,10 +1524,10 @@ function renderNetworkGaps() {
       <em>root no-production</em> (no reaction can make it), <em>downstream no-production</em> (its producers need a
       metabolite that cannot be made), <em>root no-consumption</em> (no reaction can use it) and <em>upstream
       no-consumption</em> (its consumers lead only to one that cannot be used).
-      <strong>2. Blocked reactions</strong> are those that carry no flux in a flux variability analysis, split into
-      <em>dead-end-linked</em> (the reaction involves a dead-end metabolite) and <em>not dead-end-linked</em>.
-      Blocked reactions are relative to the medium currently applied; the FVA can take a while for large models.
-      Nothing here changes the model.
+      <strong>2. Blocked reactions</strong> are those that cannot carry steady-state flux (found with COBRApy's
+      SPECTRA consistency check, <code>spectra_cc</code>), split into <em>dead-end-linked</em> (the reaction involves a
+      dead-end metabolite) and <em>not dead-end-linked</em>. Blocked reactions are relative to the medium currently
+      applied. Nothing here changes the model.
     </div>
     <div class="toolbar">
       <button id="gapsRunBtn" type="button">Compute network gaps</button>
@@ -1587,9 +1587,11 @@ async function runNetworkGaps() {
     $("gapsCount").textContent = `${gapsDeadData.dead_end_metabolites.length} dead-end metabolite(s)`;
     drawGapTables();
 
-    $("gapsStatus").textContent = "Step 2 of 2: finding blocked reactions (flux variability analysis)…";
+    $("gapsStatus").textContent = "Step 2 of 2: finding blocked reactions (SPECTRA consistency check)…";
     $("gapsBlockedWrap").innerHTML = `<div class="note">Running…</div>`;
     gapsBlockedData = await postForGaps("/api/blocked-reactions");
+    const blockedSet = new Set(gapsBlockedData.blocked_reactions.map(r => r.id));
+    DATA.reactions.forEach(x => { x.fva_blocked = blockedSet.has(x.id); });
     NETGAPS_RESULT = { ...gapsDeadData, ...gapsBlockedData, note: `${gapsDeadData.note} ${gapsBlockedData.note}` };
     $("gapsStatus").textContent = NETGAPS_RESULT.note;
     $("gapsCount").textContent += ` · ${gapsBlockedData.blocked_reactions.length} blocked reaction(s)`;

@@ -25,12 +25,21 @@ def model_tolerance(rxn):
 
 
 def _background_info(model):
-    """FVA ranges and dead-end classes, when the background analyses have computed them."""
+    """FVA ranges, blocked reactions, and dead-end classes, when computed."""
     fva = recall(model, ("frog_fva", 0.0))
+    blocked = recall(model, ("blocked_ids", model.tolerance))
     gaps = recall(model, "gapfind")
     ranges = {r["id"]: (r["minimum"], r["maximum"]) for r in fva["reactions"]} if fva else {}
+    if blocked is not None:
+        blocked_set = set(blocked)
+    elif fva:
+        cutoff = model.tolerance
+        blocked_set = {r["id"] for r in fva["reactions"]
+                       if abs(r["minimum"] or 0.0) < cutoff and abs(r["maximum"] or 0.0) < cutoff}
+    else:
+        blocked_set = set()
     dead = {m: " + ".join(CLASS_LABELS[c] for c in cls) for m, cls in gaps["classes"].items()} if gaps and "classes" in gaps else {}
-    return ranges, dead
+    return {"ranges": ranges, "blocked": blocked_set}, dead
 
 
 def _met_record(met, role, compartment_names, dead_ends):
@@ -55,8 +64,8 @@ def _rxn_record(rxn, types, wt, ko, trivial_ids, shown, hop, primary, extra, bio
         "flux_before": float(wt.fluxes[rxn.id]),
         "flux_after": None if ko is None else float(ko.fluxes[rxn.id]),
         "direction": effective_direction(lb, ub),
-        "fva": fva.get(rxn.id),
-        "fva_blocked": rxn.id in fva and all(abs(v or 0.0) < model_tolerance(rxn) for v in fva[rxn.id]),
+        "fva": fva["ranges"].get(rxn.id),
+        "fva_blocked": rxn.id in fva["blocked"],
         "hop": hop, "primary": primary, "extra": extra, "biomass": rxn.id == biomass_id,
         "mets": [[m.id, rxn.metabolites[m]] for m in visible],
         "hidden_mets": [m.id for m in rxn.metabolites if m not in visible],

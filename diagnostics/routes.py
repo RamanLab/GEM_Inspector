@@ -82,9 +82,9 @@ def api_dead_end_metabolites():
 
 @diagnostics_bp.post("/api/blocked-reactions")
 def api_blocked_reactions():
-    """Network Gaps step 2: FVA-blocked reactions, split into dead-end-linked
-    and not. Needs no other analysis (it computes the dead ends it links to
-    when they are not there yet)."""
+    """Network Gaps step 2: blocked reactions (spectra_cc), split into
+    dead-end-linked and not. Needs no other analysis (it computes the dead ends
+    it links to when they are not there yet)."""
     model, error = _cached_model(request.json)
     return error or _report_response(lambda: compute_blocked_report(model))
 

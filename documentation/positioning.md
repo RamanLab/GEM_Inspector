@@ -10,7 +10,7 @@ Several mature tools address parts of the same problem. This page states what ea
 | Annotation and SBO checks | Namespace detection, coverage | **Yes** | – | – | – | – | – |
 | Mass and charge balance | Per reaction, with cause and verified fix suggestions | Counts and checks | – | – | – | – | – |
 | Dead-end metabolites | GapFind definition solved by LP; root and downstream classes | Reported in consistency analysis | Structural test with dead-end networks | Blocked metabolites | – | `detectDeadEnds`, `gapFind` | – |
-| Blocked reactions | FVA, grouped by dead-end linkage | Reported | Via dead-end test | Via ExtraFastCC | `find_blocked_reactions` | Consistency functions | – |
+| Blocked reactions | `spectra_cc`, grouped by dead-end linkage | Reported | Via dead-end test | Via ExtraFastCC | `find_blocked_reactions`, `spectra_cc` | Consistency functions | – |
 | Dilution, duplicate and loop tests | – | Energy-generating cycles | **Yes** | – | – | – | – |
 | Reproducibility reference data | FROG-style quantities (CSV, HTML) | – | – | – | – | – | **Yes** (standard files) |
 | Active-flux pathway tracing | **Yes**, with knockout comparison | – | Network of flagged reactions | Neighbour views | – | – | – |
@@ -40,7 +40,7 @@ Several mature tools address parts of the same problem. This page states what ea
 ## What GEM Inspector does
 
 * Classifies dead-end metabolites into root and inherited classes, independently of the medium.
-* Groups FVA-blocked reactions by linkage to those dead ends.
+* Groups blocked reactions (`spectra_cc`) by linkage to those dead ends.
 * Explains balance failures by identifier mapping and formula comparison, and verifies each suggested fix.
 * Traces flux-carrying routes between any two metabolites, with before and after knockout comparison, user-editable cofactors, extra metabolites and a compartment view.
 * Converts between identifier namespaces and compares models.

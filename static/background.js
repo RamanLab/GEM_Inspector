@@ -73,8 +73,9 @@ async function bgMergeResults() {
   if (r.fva) {
     const blocked = new Set(r.fva.blocked);
     DATA.reactions.forEach(x => {
-      const range = r.fva.ranges[x.id];
-      if (range) { x.fva_min = range[0]; x.fva_max = range[1]; x.fva_blocked = blocked.has(x.id); }
+      x.fva_blocked = blocked.has(x.id);
+      const range = r.fva.ranges && r.fva.ranges[x.id];
+      if (range) { x.fva_min = range[0]; x.fva_max = range[1]; }
     });
     keepControls("reactions", renderReactions);
   }
@@ -138,7 +139,7 @@ async function loadBgEstimates() {
 }
 
 // Tabs that would repeat what a background task is computing are locked until it finishes.
-const BG_TAB_LOCKS = { gaps: ["dead_ends", "fva"], frog: ["fva", "frog"] };
+const BG_TAB_LOCKS = { gaps: ["dead_ends"], frog: ["fva", "frog"] };
 
 function bgLockedBy(tab) {
   const tasks = BG.state ? BG.state.tasks : {};

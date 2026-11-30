@@ -43,7 +43,7 @@ The two problems (production on $S$, consumption on $-S$) run in separate child 
 
 ## Blocked reactions
 
-A reaction is blocked if its minimum and maximum flux are both zero (within the solver tolerance) in a flux variability analysis at 0 % of the optimal objective. This definition is identical to COBRApy's `find_blocked_reactions` and is verified against it in the [benchmarks](../benchmarks.md). Because exchanges keep the bounds of the applied medium, the result reflects the current medium.
+A reaction is blocked if no steady-state flux distribution ($S v = 0$, $\ell \le v \le u$) carries a non-zero flux through it above the solver tolerance. GEM Inspector identifies the consistent subnetwork with COBRApy's SPECTRA consistency check (`cobra.flux_analysis.spectra_cc`), which alternates two linear programs—driving still-unexplained reactions forward and reversible ones in reverse with randomised weights in $[1, 1.1]$—until the unexplained set stops shrinking, rather than solving two FVA linear programs per reaction. Because a reaction counts as consistent as soon as it carries flux above `zero_cutoff` (`model.tolerance` by default), the resulting blocked-reaction set is identical to COBRApy's `find_blocked_reactions` / FVA at 0 % of the optimum while solving far fewer linear programs. Because exchanges keep the bounds of the applied medium, the result reflects the current medium.
 
 Each blocked reaction is then assigned to one of two groups:
 
@@ -57,4 +57,4 @@ Finer subcategories of the second group are not assigned by the tool at present.
 
 ## Shared computation
 
-The flux variability analysis at 0 % of the optimum is the same computation as the FROG report with the corresponding cut-off, and is computed once per loaded model.
+The `spectra_cc` blocked-reaction set is computed once per loaded model and reused across the Network Gaps tab, the Reactions table and pathway maps, and the generated model report.
