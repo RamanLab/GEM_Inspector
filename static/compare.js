@@ -35,6 +35,7 @@ function renderModelCompare() {
     </div>
     <div id="compareStatus" class="debug-status"></div>
     <div id="compareResults"></div>
+<<<<<<< HEAD
     <div class="bench-sec">
       <h3>In-depth benchmark</h3>
       <div class="note">Goes further than the lists above: reactions and metabolites matched by formula, charge and stoichiometry (not only by id) with Jaccard scores,
@@ -46,6 +47,11 @@ function renderModelCompare() {
   $("compareFile").addEventListener("change", () => { $("compareRunBtn").disabled = !$("compareFile").files[0]; });
   $("compareRunBtn").addEventListener("click", runModelCompare);
   benchSetup("cmpb", { name: (typeof MODEL_NAME !== "undefined" && MODEL_NAME) || "Loaded model", id: () => MODEL_ID });
+=======
+  `;
+  $("compareFile").addEventListener("change", () => { $("compareRunBtn").disabled = !$("compareFile").files[0]; });
+  $("compareRunBtn").addEventListener("click", runModelCompare);
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 }
 
 async function runModelCompare() {

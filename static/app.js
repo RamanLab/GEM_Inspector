@@ -1916,7 +1916,10 @@ function reportDocumentHtml(title, bodyHtml) {
   .rc-legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
   .rc-note { color:var(--muted); font-size:12px; margin-top:2px; }
   .rc-grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:6px 24px; }
+<<<<<<< HEAD
   ${typeof REPORT_EXTRA_CSS !== "undefined" ? REPORT_EXTRA_CSS : ""}
+=======
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
   .finding-list { margin:6px 0 14px 18px; padding:0; }
   .finding-list li { margin-bottom:5px; }
   @media print {
@@ -2375,8 +2378,12 @@ function buildFrogReportHtml(data) {
 
 const REPORT_SECTIONS = [
   { key: "quality", title: "Quality findings", hint: "Key statistics and automatic findings against the thresholds below." },
+<<<<<<< HEAD
   { key: "overview", title: "Overview", hint: "Model stats, compartments, GAM/NGAM, diet, identifiers, MEMOTE score (if run), with charts." },
   { key: "uptake", title: "Uptake & secretion", hint: "Main carbon and nitrogen source, all uptakes and secretions with bounds." },
+=======
+  { key: "overview", title: "Overview", hint: "Model stats, compartments and the diet/media summary, with charts." },
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
   { key: "metabolites", title: "Metabolites", hint: "The full metabolite table, with a formula-coverage chart." },
   { key: "reactions", title: "Reactions", hint: "The full reaction table, with reaction-type and subsystem charts." },
   { key: "genes", title: "Genes", hint: "Every gene with its reactions, with charts." },
@@ -2570,7 +2577,11 @@ function reportOverviewSectionHtml() {
     <section class="report-section">
     <h2 id="sec-overview">Overview</h2>
     ${staticTableHtml([{ key: "k", label: "Field" }, { key: "v", label: "Value" }], rows)}
+<<<<<<< HEAD
     ${reportOverviewExtrasHtml()}
+=======
+    ${dietNote}
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
     ${reportOverviewCharts()}
     </section>
   `;
@@ -2955,9 +2966,15 @@ function memoteStageText(st) {
   if (st.stage === "testing" && st.total) {
     // `running` is the test in progress; `current` is the last one that finished.
     const name = (st.running || st.current || "").replace(/^test_/, "").replace(/_/g, " ");
+<<<<<<< HEAD
     const slow = st.running_for > 60
       ? ` This check has been running for ${Math.floor(st.running_for / 60)} min ${st.running_for % 60} s. Some checks solve hard integer programs and take many minutes on genome-scale models; MEMOTE is still working, nothing is stuck.` : "";
     return `Running check ${Math.min(st.done + 1, st.total)} of ${st.total}${name ? " — " + name : ""}.${slow}`;
+=======
+    const skipped = (st.skipped || []).length
+      ? ` (skipped for taking too long: ${st.skipped.map(n => n.replace(/^test_/, "").replace(/_/g, " ")).join(", ")})` : "";
+    return `Running check ${Math.min(st.done + 1, st.total)} of ${st.total}${name ? " — " + name : ""}${skipped}. A check that makes no progress for 3 minutes is skipped automatically.`;
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
   }
   return "Loading the model…";
 }
@@ -3033,8 +3050,12 @@ function memoteResultHtml(r) {
       <span class="badge skip">${r.counts.skipped} skipped</span>
       <span class="stoich">MEMOTE ${escapeHtml(m.memote_version || "")} · ${escapeHtml(m.duration_seconds)} s</span>
     </div>
+<<<<<<< HEAD
     ${(m.skipped_slow_tests || []).length ? `<div class="warn-box"><strong>Partial score.</strong> ${m.skipped_slow_tests.length} slow check(s) were left out because you chose the faster run, so they are neither passed nor failed and the total above is not for the full suite (it may be higher than the real score): ${m.skipped_slow_tests.map(n => escapeHtml(n.replace(/^test_/, "").replace(/_/g, " "))).join(", ")}.</div>` : ""}
     ${memoteTodoHtml(r.todo)}
+=======
+    ${(m.skipped_slow_tests || []).length ? `<div class="warn-box"><strong>Partial score.</strong> ${m.skipped_slow_tests.length} check(s) took too long and were left out, so they are neither passed nor failed and the total above is not for the full suite (it may be higher than the real score): ${m.skipped_slow_tests.map(n => escapeHtml(n.replace(/^test_/, "").replace(/_/g, " "))).join(", ")}.</div>` : ""}
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
     <h4 style="margin:14px 0 8px;">Needs attention <span class="stoich">(scored checks, largest impact on the score first)</span></h4>
     ${shown.length ? shown.map(memoteIssueHtml).join("") : '<div class="note" style="background:#ecfdf5;border-color:#a7f3d0;color:#047857;">No scored checks flagged an issue.</div>'}
     ${issues.length > 8 ? `<button type="button" class="secondary" data-memote-toggle="1">${MEMOTE_SHOW_ALL ? "Show fewer" : `Show all ${issues.length}`}</button>` : ""}
@@ -3072,7 +3093,10 @@ function renderMemoteBox() {
     const msg = st && st.status === "error" ? `<div class="error" style="margin-bottom:10px;"><strong>MEMOTE did not run.</strong><pre style="white-space:pre-wrap;max-height:260px;overflow:auto;margin:6px 0 0;font-size:12px;">${escapeHtml(st.error || "MEMOTE failed.")}</pre></div>`
       : st && st.status === "cancelled" ? `<div class="note">The run was cancelled.</div>` : "";
     body = `${hint}${msg}<div class="memote-actions"><button type="button" data-memote-run="1">Run MEMOTE</button>
+<<<<<<< HEAD
       <label class="stoich" title="Leaves out the check that takes longest on genome-scale models. The score is then partial."><input type="checkbox" id="memoteFast"> Skip the slowest check (faster, partial score)</label>
+=======
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
       <span class="stoich">Takes from under a minute to several minutes depending on model size.</span>
       <button type="button" class="secondary" data-memote-test="1">Test MEMOTE setup</button></div>
       <pre id="memoteTestOut" class="hidden" style="white-space:pre-wrap;font-size:12px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:10px;max-height:220px;overflow:auto;"></pre>`;
@@ -3087,8 +3111,13 @@ function renderMemoteBox() {
       <p class="memote-desc">MEMOTE is the community standard test suite for genome-scale models: it checks stoichiometric consistency, mass and charge balance, annotation quality, biomass, network topology and more, and gives an overall score. It is not run automatically because it takes time — run it when you want a full quality audit.</p>
       ${body}
     </div>`;
+<<<<<<< HEAD
   box.querySelector("[data-memote-run]")?.addEventListener("click", () => startMemote(false));
   box.querySelector("[data-memote-rerun]")?.addEventListener("click", () => startMemote(true));
+=======
+  box.querySelector("[data-memote-run]")?.addEventListener("click", startMemote);
+  box.querySelector("[data-memote-rerun]")?.addEventListener("click", startMemote);
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
   box.querySelector("[data-memote-test]")?.addEventListener("click", async (ev) => {
     const out = $("memoteTestOut");
     out.classList.remove("hidden");

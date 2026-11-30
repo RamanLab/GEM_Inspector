@@ -6,7 +6,11 @@ generated report and the tracer read, so nothing is computed twice. The work is
 done on a copy of the cached model that shares that memo, so it never collides
 with a request that temporarily changes the cached model's bounds.
 
+<<<<<<< HEAD
 Tasks run one after another in one thread (FVA first, dead ends last). MEMOTE runs in its own process
+=======
+Tasks run one after another in one thread. MEMOTE runs in its own process
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 (overview/memote_jobs.py): it starts at once when there are at least four cores
 and after the others otherwise. Time estimates are rough: they scale the time of
 one LP by the number of LPs each task needs.
@@ -21,6 +25,10 @@ from core.solver_config import processes
 from diagnostics.frog import (compute_frog_fva, compute_frog_gene_deletions, compute_frog_objective,
                               compute_frog_reaction_deletions)
 from diagnostics.gapfind import CLASS_LABELS, compute_dead_ends
+<<<<<<< HEAD
+=======
+from diagnostics.network_gaps import compute_blocked_report
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 from overview import memote_jobs
 
 TASKS = {
@@ -29,9 +37,13 @@ TASKS = {
     "frog": "FROG report (FVA at optimum, deletions)",
     "memote": "MEMOTE",
 }
+<<<<<<< HEAD
 # In-process tasks, in the order they run. Dead ends go last: GapFind solves many LPs one after another and
 # can take far longer than FVA on a draft or genome-scale model, and nothing else waits for it.
 ORDER = ["fva", "frog", "dead_ends"]
+=======
+ORDER = ["dead_ends", "fva", "frog"]  # in-process tasks, in the order they run
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 JOBS = {}  # model_id -> {"tasks": {name: state}, "queue": [...], "thread": Thread|None, "stop": bool}
 _LOCK = threading.Lock()
 
@@ -51,8 +63,13 @@ def estimates(model):
     """Rough seconds per task."""
     t, n, p = _lp_seconds(model), len(model.reactions), max(1, processes())
     return {
+<<<<<<< HEAD
         "dead_ends": max(5.0, 0.1 * len(model.metabolites)),   # many LPs on the whole network; very rough
         "fva": 2.5 * 2 * n * t / p + 1,   # measured: about 2.5x the warm-LP figure
+=======
+        "dead_ends": max(2.0, 4 * len(model.metabolites) * t / 20),
+        "fva": 2 * n * t / p + 1,
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
         "frog": (2 * n * t / p) + n * t + len(model.genes) * t / p + 1,
         "memote": 30 + n * 0.05 + 60 * (n / 3000),
     }
@@ -62,9 +79,14 @@ def _run_task(name, model):
     if name == "dead_ends":
         result = compute_dead_ends(model)
     elif name == "fva":
+<<<<<<< HEAD
         # Only the FVA ranges (they fill the Reactions table). The blocked-reaction report, which also needs the
         # dead-end analysis, is built when the Network Gaps tab asks for it.
         result = compute_frog_fva(model, 0.0)
+=======
+        compute_frog_fva(model, 0.0)
+        result = compute_blocked_report(model)
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
     else:  # frog
         compute_frog_objective(model)
         compute_frog_fva(model, 1.0)

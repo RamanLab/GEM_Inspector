@@ -6,7 +6,10 @@ from pathlib import Path
 
 from flask import Blueprint, Response, jsonify, request
 
+<<<<<<< HEAD
 from annotation.mapping_export import mapping_files, mapping_zip
+=======
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 from annotation.metanetx_translation import TARGETS, translate_via_metanetx
 from annotation.naming import TRIVIAL_METABOLITES
 from annotation.seed_to_vmh import translate_seed_to_vmh
@@ -139,6 +142,7 @@ def api_translate_metanetx():
 @annotation_bp.get("/api/translate-metanetx/<model_id>/download")
 def api_translate_metanetx_download(model_id):
     return _download_response(MNX_TRANSLATIONS, model_id)
+<<<<<<< HEAD
 
 
 @annotation_bp.get("/api/id-mappings/<model_id>")
@@ -160,3 +164,5 @@ def api_id_mappings(model_id):
     except Exception as exc:
         return jsonify({"error": f"Could not build the mapping table: {exc}"}), 500
     return Response(body, mimetype=mime, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+=======
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
