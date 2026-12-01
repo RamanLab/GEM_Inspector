@@ -1,10 +1,6 @@
-Flask>=3.0,<4
-# Blocked-reaction detection uses cobra.flux_analysis.spectra_cc (install from
-# opencobra/cobrapy@devel until the next COBRApy release > 0.32.1 on PyPI).
-cobra>=0.31
-python-libsbml>=5.20
-gunicorn>=22
-memote>=0.17,<0.18
-scipy>=1.9
-openpyxl
-# optional, faster solvers (need a licence): gurobipy, cplex
+# Full install, including the SPECTRA consistency check (cobra.flux_analysis.spectra_cc), which is only in
+# COBRApy's development branch. This line needs git. The run scripts fall back to requirements-base.txt
+# (no SPECTRA, slower blocked-reaction search) when it cannot be installed.
+# Replace the commit with `cobra>=<version>` once a COBRApy release newer than 0.32.1 includes spectra_cc.
+-r requirements-base.txt
+cobra @ git+https://github.com/opencobra/cobrapy@327e9b6a744db452862b70f848e7818dca22641d

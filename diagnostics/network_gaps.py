@@ -10,6 +10,8 @@
 Each step runs on its own, so the tab can show the dead ends before the
 blocked-reaction check starts.
 """
+import logging
+
 from annotation.naming import clean_metabolite_display_name, compartment_display_name
 from annotation.namespace_mapping import detect_metabolite_namespace_and_map, detect_reaction_namespace_and_map
 from core.memo import not_error, remember
@@ -17,6 +19,8 @@ from core.shared import classify_reactions, safe_float, subsystem_value
 from diagnostics.gapfind import CLASS_LABELS, compute_dead_ends
 from diagnostics.solver_utils import run_with_exact_solver
 
+log = logging.getLogger(__name__)
+_WARNED = False
 BLOCKED_LABELS = {"dead_end_linked": "Dead-end-linked", "not_dead_end_linked": "Not dead-end-linked"}
 
 
@@ -60,23 +64,33 @@ def compute_blocked_ids(model, zero_cutoff=None):
 
 
 def _compute_blocked_ids(model, cutoff):
-    try:
-        from cobra.flux_analysis.spectra_cc import spectra_cc
-    except ImportError as exc:
-        raise RuntimeError(
-            "Blocked-reaction detection uses cobra.flux_analysis.spectra_cc, which is not available "
-            "in this COBRApy build. Install COBRApy from opencobra/cobrapy@devel (until the next PyPI "
-            "release); see the installation guide."
-        ) from exc
+    """SPECTRA when this COBRApy has it; otherwise the classical FVA-based search (slower, same meaning)."""
     if not model.reactions:
         return []
+    try:
+        from cobra.flux_analysis.spectra_cc import spectra_cc
+    except ImportError:
+        return _blocked_ids_fva(model, cutoff)
     tol = max(1e-4, 10.0 * cutoff)
+    work = model.copy()  # SPECTRA changes solver settings; never touch the cached model other requests use
     consistent = run_with_exact_solver(
-        model,
-        lambda: spectra_cc(model, tol=tol, zero_cutoff=cutoff, seed=0),
+        work,
+        lambda: spectra_cc(work, tol=tol, zero_cutoff=cutoff, seed=0),
     )
     consistent_ids = {r.id for r in consistent.reactions}
     return sorted(r.id for r in model.reactions if r.id not in consistent_ids)
+
+
+def _blocked_ids_fva(model, cutoff):
+    """Fallback for COBRApy releases without spectra_cc (PyPI <= 0.32.1)."""
+    global _WARNED
+    if not _WARNED:
+        _WARNED = True
+        log.warning("cobra.flux_analysis.spectra_cc is not available in this COBRApy; using the slower FVA-based "
+                    "blocked-reaction search. Install COBRApy from opencobra/cobrapy@devel for SPECTRA.")
+    from cobra.flux_analysis import find_blocked_reactions
+    work = model.copy()
+    return sorted(find_blocked_reactions(work, zero_cutoff=cutoff, open_exchanges=False))
 
 
 def compute_blocked_report(model, zero_cutoff=None):

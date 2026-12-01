@@ -767,7 +767,7 @@ const REACTION_TABLE_COLUMNS = [
   { key: "wt_flux", label: "WT flux" },
   { key: "fva_min", label: "FVA min" },
   { key: "fva_max", label: "FVA max" },
-  { key: "fva_blocked", label: "Blocked (FVA)", value: r => r.fva_blocked === undefined ? "" : r.fva_blocked ? "Yes" : "No" },
+  { key: "fva_blocked", label: "Blocked", value: r => r.fva_blocked === undefined ? "" : r.fva_blocked ? "Yes" : "No" },
   { key: "balance", label: "Balance" },
   { key: "balance_detail", label: "Imbalance / note" },
 ];
@@ -818,7 +818,7 @@ function renderReactions() {
       </select>
       <select id="rxnFva" title="Needs the FVA background analysis">
         <option value="">FVA: all</option>
-        <option value="blocked">FVA: blocked</option>
+        <option value="blocked">Blocked reactions</option>
         <option value="free">FVA: can carry flux</option>
       </select>
       <select id="rxnComp">
@@ -878,7 +878,7 @@ function renderReactions() {
     }
     $("rxnCount").textContent = `${rows.length} / ${DATA.reactions.length}`;
     $("rxnBody").innerHTML = rows.map(r => `<tr class="${r.metanetx_id ? "" : "row-unmapped"}" title="${r.metanetx_id ? "" : "Not mapped to MetaNetX -- see the warning in the Overview tab"}">
-      <td><strong>${escapeHtml(r.id)}</strong>${r.fva_blocked ? ' <span class="badge bad" title="Cannot carry flux under the current bounds (FVA)">blocked</span>' : ""}</td>
+      <td><strong>${escapeHtml(r.id)}</strong>${r.fva_blocked ? ' <span class="badge bad" title="Cannot carry flux under the current bounds (SPECTRA consistency check)">blocked</span>' : ""}</td>
       <td>${escapeHtml(r.metanetx_id || "—")}</td>
       <td class="wrap">${escapeHtml(r.name)}</td>
       <td class="wrap ent-eq">${equationHtml(r.equation)}</td>

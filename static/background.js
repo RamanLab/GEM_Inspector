@@ -112,7 +112,7 @@ function renderBgPanel() {
   const chip = s => ({ queued: "waiting", running: "running…", done: "done", error: "failed", stopped: "stopped" }[s] || s);
   const rows = names.map(n => {
     const t = tasks[n];
-    const label = { dead_ends: "Dead-end metabolites", fva: "FVA (blocked reactions, flux ranges)", frog: "FROG report", memote: "MEMOTE" }[n];
+    const label = { dead_ends: "Dead-end metabolites", fva: "Blocked reactions (SPECTRA) and FVA ranges", frog: "FROG report", memote: "MEMOTE" }[n];
     if (!t) return `<div class="bg-row"><span>${label}</span><span class="stoich">not run</span>
       <button type="button" class="secondary" data-bg-run="${n}">Run${BG.estimates[n] ? ` (~${bgFmtSeconds(BG.estimates[n])})` : ""}</button></div>`;
     const timing = t.status === "running" ? `${bgFmtSeconds(t.elapsed)} of ~${bgFmtSeconds(t.estimate) || "?"}`
