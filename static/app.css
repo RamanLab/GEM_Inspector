@@ -498,7 +498,6 @@ td.num, th[data-key="lower_bound"], th[data-key="upper_bound"], th[data-key="wt_
 .maint-value.muted { color:var(--muted); font-weight:600; }
 .maint-sub { margin-top:6px; font-size:13px; color:var(--muted); }
 .maint-warn { margin:0; }
-<<<<<<< HEAD
 .button-link { display:inline-block; padding:8px 14px; border-radius:10px; background:#e2e8f0; color:#0f172a; font-weight:600; text-decoration:none; }
 .button-link:hover { background:#cbd5e1; }
 
@@ -527,5 +526,3 @@ td.num, th[data-key="lower_bound"], th[data-key="upper_bound"], th[data-key="wt_
 .memote-todo-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 .memote-todo ul { margin:6px 0 0 18px; padding:0; font-size:13px; }
 .memote-todo li { margin-bottom:4px; }
-=======
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144

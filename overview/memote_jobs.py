@@ -24,13 +24,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 JOBS = {}  # model_id -> job dict
 _LOCK = threading.Lock()
-<<<<<<< HEAD
 # Checks that can take very long on genome-scale models (they solve integer programs). Only left out when the user
 # asks for the faster run; otherwise MEMOTE runs everything, however long it takes, as it does in a terminal.
 SLOW_TESTS = {"test_inconsistent_min_stoichiometry"}
-=======
-STALL_SECONDS = 180  # a single test with no progress for this long is skipped
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 
 
 def memote_available():
@@ -99,11 +95,7 @@ def _run_worker(job, solver_mode):
     # (cp1252) and crashes on any non-ASCII character in pytest/MEMOTE output.
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
-<<<<<<< HEAD
     env["MEMOTE_SKIP"] = ",".join(sorted(SLOW_TESTS)) if job.get("fast") else ""
-=======
-    env["MEMOTE_SKIP"] = ",".join(sorted(job.get("skipped_tests", ())))
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
     err_path = os.path.join(out_dir, "worker.log")
     with open(err_path, "w", encoding="utf-8") as err:
         proc = subprocess.Popen(
@@ -144,7 +136,6 @@ def _job_thread(job):
     try:
         job["status"] = "running"
         code, log = _run_worker(job, "default")
-<<<<<<< HEAD
         if code != 0 and not job.get("cancelled"):
             # The worker died (a native solver crash): once more with the exact-arithmetic solver.
             job["retried"] = True
@@ -153,45 +144,18 @@ def _job_thread(job):
         if job.get("cancelled"):
             job["status"] = "cancelled"
             return
-=======
-        while job.get("stalled_test") and not job.get("cancelled"):
-            job.setdefault("skipped_tests", set()).add(job.pop("stalled_test"))
-            code, log = _run_worker(job, "default")
-        if job.get("cancelled"):
-            job["status"] = "cancelled"
-            return
-        if code != 0:
-            job["retried"] = True
-            job["progress"] = {"stage": "retrying", "done": 0, "total": 0, "current": ""}
-            code, log = _run_worker(job, "glpk_exact")
-            while job.get("stalled_test") and not job.get("cancelled"):
-                job.setdefault("skipped_tests", set()).add(job.pop("stalled_test"))
-                code, log = _run_worker(job, "glpk_exact")
-            if job.get("cancelled"):
-                job["status"] = "cancelled"
-                return
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
         if code != 0:
             job["status"] = "error"
             job["error"] = "MEMOTE did not finish." + (" Details:\n" + log if log else "")
             return
         import json
         with open(os.path.join(job["dir"], "result.json"), encoding="utf-8") as fh:
-<<<<<<< HEAD
             result = json.load(fh)
         if job.get("fast"):
             meta = result.setdefault("meta", {})
             meta["skipped_slow_tests"] = sorted(SLOW_TESTS)   # MEMOTE scored the run without these
             meta["score_is_partial"] = True
         job["result"] = memote_advice.annotate(result)
-=======
-            job["result"] = json.load(fh)
-        if job.get("skipped_tests"):
-            # MEMOTE scored the run without these tests, so the total is not for the full suite.
-            meta = job["result"].setdefault("meta", {})
-            meta["skipped_slow_tests"] = sorted(job["skipped_tests"])
-            meta["score_is_partial"] = True
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
         job["status"] = "done"
         job["finished"] = time.time()
     except Exception as exc:
@@ -250,12 +214,8 @@ def job_state(model_id):
         "percent": round(100.0 * done / total) if total else 0,
         "current": prog.get("current", ""),
         "running": prog.get("running", ""),
-<<<<<<< HEAD
         "fast": bool(job.get("fast")),
         "running_for": round(time.time() - prog["running_since"]) if prog.get("running_since") and job["status"] == "running" else 0,
-=======
-        "skipped": sorted(job.get("skipped_tests", ())),
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
         "elapsed": round(time.time() - job["started"]),
         "retried": job["retried"],
         "error": job["error"],

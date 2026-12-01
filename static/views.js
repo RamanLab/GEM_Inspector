@@ -68,11 +68,7 @@ function renderModuleGrid() {
     </article>`).join("");
 }
 
-<<<<<<< HEAD
 const VIEWS = { home: "viewHome", single: "viewSingle", multi: "viewMulti", bench: "viewBench", results: "app" };
-=======
-const VIEWS = { home: "viewHome", single: "viewSingle", multi: "viewMulti", results: "app" };
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 
 function showView(name) {
   Object.entries(VIEWS).forEach(([key, id]) => $(id).classList.toggle("hidden", key !== name));
@@ -102,10 +98,7 @@ function resetSingleUpload() {
   renderModuleGrid();
   $("chooseSingle").addEventListener("click", () => showView("single"));
   $("chooseMulti").addEventListener("click", () => showView("multi"));
-<<<<<<< HEAD
   $("chooseBench").addEventListener("click", () => showView("bench"));
-=======
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => showView(b.dataset.go)));
   $("homeLink").addEventListener("click", (ev) => { ev.preventDefault(); showView("home"); });
   $("newModelBtn").addEventListener("click", () => { showView("single"); resetSingleUpload(); });

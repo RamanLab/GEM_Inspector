@@ -96,12 +96,8 @@ def api_debug_exchange_map():
             },
             "paths": before.get("paths", []),
             "map": build_exchange_map(model, exchange_id, biomass_id, before.get("paths", []), wt, ko_flux,
-<<<<<<< HEAD
                                       currency, hide_trivial, hops, compartment_names,
                                       bool(data.get("show_biomass_components"))),
-=======
-                                      currency, hide_trivial, hops, compartment_names),
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
         })
     except Exception as exc:
         return jsonify({"error": str(exc)}), 500

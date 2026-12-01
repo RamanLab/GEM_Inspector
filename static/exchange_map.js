@@ -41,10 +41,7 @@ function renderDebugDefault(exchanges) {
         <option value="0">0 – route only</option><option value="1" selected>1</option>
         <option value="2">2</option><option value="3">3</option></select></label>
       <label class="debug-toggle"><input type="checkbox" id="xmapHideTrivial" checked> Hide cofactors (H, H2O, ATP/ADP, NAD(H), Pi…)</label>
-<<<<<<< HEAD
       <label class="debug-toggle"><input type="checkbox" id="xmapBiomassMets"> Show biomass components (otherwise the route stops at the biomass reaction)</label>
-=======
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
       ${currencyEditButton()}
       <button id="xmapRun" type="button" style="margin-left:auto;" disabled>Visualize</button>
     </div>
@@ -79,10 +76,7 @@ async function runExchangeMap() {
       body: JSON.stringify({
         model_id: MODEL_ID, exchange_id: XMAP.selected, hops: Number($("xmapHops").value),
         exclude_trivial_metabolites: $("xmapHideTrivial").checked, currency_metabolites: currencyPayload(),
-<<<<<<< HEAD
         show_biomass_components: $("xmapBiomassMets").checked,
-=======
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
       }),
     });
     const data = await res.json();

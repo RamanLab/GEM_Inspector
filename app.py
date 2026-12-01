@@ -27,10 +27,7 @@ variables (one worker: the model cache lives in process memory).
 from flask import Flask
 
 from annotation.routes import annotation_bp
-<<<<<<< HEAD
 from benchmark.routes import benchmark_bp
-=======
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 from comparative.routes import comparative_bp
 from core.reporting import reporting_bp
 from core import solver_config
@@ -49,10 +46,7 @@ app.register_blueprint(diagnostics_bp)
 app.register_blueprint(debugging_bp)
 app.register_blueprint(annotation_bp)
 app.register_blueprint(comparative_bp)
-<<<<<<< HEAD
 app.register_blueprint(benchmark_bp)
-=======
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 app.register_blueprint(reporting_bp)
 
 start_model_cache_cleanup()

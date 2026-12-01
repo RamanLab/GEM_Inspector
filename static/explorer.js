@@ -10,18 +10,12 @@
 // network_map.js. renderExplorer() is called by renderTracer().
 // ---------------------------------------------------------------------------
 const EXP = { cy: null, busy: false };
-<<<<<<< HEAD
 const EXP_UNDO = [];   // the graph as it was before each change, newest last
 const EXP_UNDO_MAX = 30;
 
 function renderExplorer() {
   EXP.cy = null;
   EXP_UNDO.length = 0;
-=======
-
-function renderExplorer() {
-  EXP.cy = null;
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
   $("trcExploreView").innerHTML = `
     <div class="note">
       Draw your own graph. Pick a <strong>metabolite or reaction</strong> to start, then click a node and expand it
@@ -58,10 +52,7 @@ function renderExplorer() {
         <button type="button" class="secondary" data-act="png">PNG</button>
         <button type="button" class="secondary" data-act="csv" title="Download the nodes drawn, with their diagnostics">CSV</button>
         <button type="button" class="secondary" data-act="clear">Clear</button>
-<<<<<<< HEAD
         <button type="button" class="secondary" id="expUndo" title="Undo the last change (Ctrl+Z)" disabled>↶ Undo</button>
-=======
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
       </span>
       <span id="expCount" class="stoich"></span>
     </div>
@@ -95,10 +86,7 @@ function renderExplorer() {
   $("expColour").addEventListener("change", expApplyView);
   $("expLayout").addEventListener("change", expTidy);
   $("expFind").addEventListener("input", expFind);
-<<<<<<< HEAD
   $("expUndo").addEventListener("click", expUndo);
-=======
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
   $("trcExploreView").querySelectorAll(".map-zoom button").forEach(b => b.addEventListener("click", () => expAction(b.dataset.act)));
 }
 
@@ -244,7 +232,6 @@ async function expTraceBreak() {
   EXP.cy.fit(EXP.cy.elements().not(".xmap-hidden"), 40);
 }
 
-<<<<<<< HEAD
 // ---- undo -----------------------------------------------------------------
 function expSnapshot() {
   EXP_UNDO.push(EXP.cy ? EXP.cy.elements().jsons() : []);
@@ -283,15 +270,6 @@ async function expBusy(fn) {
   try { $("expStatus").textContent = ""; await fn(); }
   catch (err) { if (EXP_UNDO.length === depth) { EXP_UNDO.pop(); } $("expStatus").innerHTML = `<span class="error">${escapeHtml(err.message)}</span>`; }
   finally { EXP.busy = false; progressDone("expProgress"); expUndoState(); }
-=======
-async function expBusy(fn) {
-  if (EXP.busy) return;
-  EXP.busy = true;
-  progressStart("expProgress");
-  try { $("expStatus").textContent = ""; await fn(); }
-  catch (err) { $("expStatus").innerHTML = `<span class="error">${escapeHtml(err.message)}</span>`; }
-  finally { EXP.busy = false; progressDone("expProgress"); }
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 }
 
 // ---- view: colours, problem-area filter, layout, search --------------------
@@ -347,11 +325,7 @@ function expAction(act) {
   else if (act === "fit") cy.fit(cy.elements().not(".xmap-hidden"), 30);
   else if (act === "png") { const a = document.createElement("a"); a.href = cy.png({ full: true, scale: 2, bg: "#ffffff" }); a.download = "explorer_graph.png"; a.click(); }
   else if (act === "csv") expCsv();
-<<<<<<< HEAD
   else if (act === "clear") { expSnapshot(); cy.elements().remove(); expApplyView(); $("expSide").innerHTML = '<div class="stoich">Click a node to see its details and expand it.</div>'; $("expStatus").textContent = ""; }
-=======
-  else if (act === "clear") { cy.elements().remove(); expApplyView(); $("expSide").innerHTML = '<div class="stoich">Click a node to see its details and expand it.</div>'; $("expStatus").textContent = ""; }
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 }
 
 function expCsv() {
@@ -415,10 +389,7 @@ function expSelect(n) {
   if (t) t.addEventListener("click", () => expBusy(async () => { await expTestMetabolites([n]); expSelect(n); }));
   side.querySelector("[data-r]").addEventListener("click", () => {
     const cy = EXP.cy;
-<<<<<<< HEAD
     expSnapshot();
-=======
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
     n.remove();
     cy.nodes().filter(x => x.connectedEdges().empty() && !x.hasClass("seed")).remove();  // orphans left behind
     expApplyView();

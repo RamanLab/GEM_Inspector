@@ -32,11 +32,7 @@ def _write():
 
 
 def pytest_collection_modifyitems(items, config):
-<<<<<<< HEAD
     """Drop tests named in MEMOTE_SKIP (set by the job manager when the user chose the faster run)."""
-=======
-    """Drop tests named in MEMOTE_SKIP (set by the job manager after a test stalls)."""
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
     skip = {n for n in os.environ.get("MEMOTE_SKIP", "").split(",") if n}
     if not skip:
         return
@@ -47,10 +43,7 @@ def pytest_collection_modifyitems(items, config):
 def pytest_runtest_logstart(nodeid, location):
     # Lets the job manager tell which test is running if one never returns.
     _state["running"] = nodeid.split("::")[-1].split("[")[0]
-<<<<<<< HEAD
     _state["running_since"] = time.time()
-=======
->>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
     _write()
 
 
