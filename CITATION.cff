@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "GEM Inspector"
+type: software
+abstract: "A browser-based workbench for finding and understanding problems in genome-scale metabolic models, from gaps and blocked biomass precursors to annotation and reproducibility."
+authors:
+  - name: "Sabdhayini K B"
+  - name: "Computational Systems Biology Lab, IIT Madras"
+repository-code: "https://github.com/RamanLab/GEM_Inspector"
+url: "https://ramanlab.github.io/software/gem-inspector/"
+license: MIT
+
