@@ -1,5 +1,7 @@
 # GEM Inspector
 
+[![Project page](https://img.shields.io/badge/Project_page-ramanlab.github.io-ee2128)](https://ramanlab.github.io/software/gem-inspector/) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **GEM Inspector** is a browser-based toolkit for inspecting, diagnosing and debugging genome-scale metabolic models (GEMs). It is built on [COBRApy](https://github.com/opencobra/cobrapy) and runs locally. It is designed around *inspection rather than repair*: it locates problems, classifies them, shows the evidence and leaves the correction to the curator.
 
 [**Read the Docs:**](https://gem-inspector.readthedocs.io/en/latest/)  installation and solver set-up, user guide, methods, and comparison with existing tools.
@@ -51,6 +53,16 @@ docker run -p 8080:8080 gem-inspector
 
 The image runs gunicorn with a single worker (loaded models are cached in memory) and sets `GEM_HOSTED=1`, which disables saving reports to a server path. The application has no authentication; put it behind an authenticating proxy before exposing it. See [Running and deploying]([https://gem-inspector.readthedocs.io/en/latest/getting-started/running/).
 
+
+## Citation
+
+GEM Inspector does not have a paper yet. If you use it, please cite this repository (GitHub's **Cite this repository** button, top right).
+
+## Learn more
+
+- **Project page:** [ramanlab.github.io/software/gem-inspector](https://ramanlab.github.io/software/gem-inspector/): an overview, how others have used it, and related publications
+- **Documentation:** https://gem-inspector.readthedocs.io/en/latest/
+- **Lab:** [Computational Systems Biology Lab, IIT Madras](https://ramanlab.github.io/)
 
 ## Licence and acknowledgements
 

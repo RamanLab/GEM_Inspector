@@ -3,7 +3,10 @@
 One job per cached model. A job runs overview/memote_worker.py in a child
 process (crash isolation, cancellation), polls its progress file, retries
 once with the exact-arithmetic GLPK solver if the worker dies, and keeps the
-result in memory until the model expires.
+result in memory until the model expires. The worker runs the whole MEMOTE
+suite with MEMOTE's own defaults and is never cut short: slow checks are
+reported as "still running", not skipped or restarted. The app only adds
+explanations to the finished result (overview/memote_advice.py).
 """
 import os
 import shutil
@@ -14,13 +17,20 @@ import threading
 import time
 from pathlib import Path
 
+from overview import memote_advice
 from core.shared import BUSY_CHECKS, EXPIRY_HOOKS, ORIGINAL_FILES, touch_model_cache
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 JOBS = {}  # model_id -> job dict
 _LOCK = threading.Lock()
+<<<<<<< HEAD
+# Checks that can take very long on genome-scale models (they solve integer programs). Only left out when the user
+# asks for the faster run; otherwise MEMOTE runs everything, however long it takes, as it does in a terminal.
+SLOW_TESTS = {"test_inconsistent_min_stoichiometry"}
+=======
 STALL_SECONDS = 180  # a single test with no progress for this long is skipped
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
 
 
 def memote_available():
@@ -77,7 +87,7 @@ def _tail(text, n=4000):
 
 
 def _run_worker(job, solver_mode):
-    """Run one worker process; returns (returncode, stderr_tail)."""
+    """Run one worker process to the end (no time limit, like a terminal run); returns (returncode, log tail)."""
     out_dir = job["dir"]
     progress = os.path.join(out_dir, "progress.json")
     if os.path.exists(progress):
@@ -89,7 +99,11 @@ def _run_worker(job, solver_mode):
     # (cp1252) and crashes on any non-ASCII character in pytest/MEMOTE output.
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
+<<<<<<< HEAD
+    env["MEMOTE_SKIP"] = ",".join(sorted(SLOW_TESTS)) if job.get("fast") else ""
+=======
     env["MEMOTE_SKIP"] = ",".join(sorted(job.get("skipped_tests", ())))
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
     err_path = os.path.join(out_dir, "worker.log")
     with open(err_path, "w", encoding="utf-8") as err:
         proc = subprocess.Popen(
@@ -130,6 +144,16 @@ def _job_thread(job):
     try:
         job["status"] = "running"
         code, log = _run_worker(job, "default")
+<<<<<<< HEAD
+        if code != 0 and not job.get("cancelled"):
+            # The worker died (a native solver crash): once more with the exact-arithmetic solver.
+            job["retried"] = True
+            job["progress"] = {"stage": "retrying", "done": 0, "total": 0, "current": ""}
+            code, log = _run_worker(job, "glpk_exact")
+        if job.get("cancelled"):
+            job["status"] = "cancelled"
+            return
+=======
         while job.get("stalled_test") and not job.get("cancelled"):
             job.setdefault("skipped_tests", set()).add(job.pop("stalled_test"))
             code, log = _run_worker(job, "default")
@@ -146,18 +170,28 @@ def _job_thread(job):
             if job.get("cancelled"):
                 job["status"] = "cancelled"
                 return
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
         if code != 0:
             job["status"] = "error"
             job["error"] = "MEMOTE did not finish." + (" Details:\n" + log if log else "")
             return
         import json
         with open(os.path.join(job["dir"], "result.json"), encoding="utf-8") as fh:
+<<<<<<< HEAD
+            result = json.load(fh)
+        if job.get("fast"):
+            meta = result.setdefault("meta", {})
+            meta["skipped_slow_tests"] = sorted(SLOW_TESTS)   # MEMOTE scored the run without these
+            meta["score_is_partial"] = True
+        job["result"] = memote_advice.annotate(result)
+=======
             job["result"] = json.load(fh)
         if job.get("skipped_tests"):
             # MEMOTE scored the run without these tests, so the total is not for the full suite.
             meta = job["result"].setdefault("meta", {})
             meta["skipped_slow_tests"] = sorted(job["skipped_tests"])
             meta["score_is_partial"] = True
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
         job["status"] = "done"
         job["finished"] = time.time()
     except Exception as exc:
@@ -165,8 +199,9 @@ def _job_thread(job):
         job["error"] = str(exc)
 
 
-def start_job(model_id):
-    """Start (or return the running/finished) MEMOTE job for this model."""
+def start_job(model_id, fast=False, rerun=False):
+    """Start (or return the running/finished) MEMOTE job for this model.
+    fast=True leaves out the checks that take longest on big models (SLOW_TESTS); the score is then partial."""
     ok, info = memote_available()
     if not ok:
         return None, info
@@ -175,10 +210,12 @@ def start_job(model_id):
         return None, "The uploaded model file is no longer available. Please re-analyze the model."
     with _LOCK:
         job = JOBS.get(model_id)
-        if job and job["status"] in ("queued", "running", "done"):
+        if job and (job["status"] in ("queued", "running") or (job["status"] == "done" and not rerun)):
             return job, None
+        if job:
+            shutil.rmtree(job["dir"], ignore_errors=True)
         job = {
-            "model_id": model_id, "status": "queued", "started": time.time(),
+            "model_id": model_id, "status": "queued", "started": time.time(), "fast": bool(fast),
             "dir": tempfile.mkdtemp(prefix="gem_inspector_memote_"),
             "model_path": str(path), "progress": {"stage": "loading", "done": 0, "total": 0, "current": ""},
             "result": None, "error": None, "retried": False, "cancelled": False, "proc": None,
@@ -213,7 +250,12 @@ def job_state(model_id):
         "percent": round(100.0 * done / total) if total else 0,
         "current": prog.get("current", ""),
         "running": prog.get("running", ""),
+<<<<<<< HEAD
+        "fast": bool(job.get("fast")),
+        "running_for": round(time.time() - prog["running_since"]) if prog.get("running_since") and job["status"] == "running" else 0,
+=======
         "skipped": sorted(job.get("skipped_tests", ())),
+>>>>>>> 01bb7d8238d31639843adca37afbf394a2a8d144
         "elapsed": round(time.time() - job["started"]),
         "retried": job["retried"],
         "error": job["error"],

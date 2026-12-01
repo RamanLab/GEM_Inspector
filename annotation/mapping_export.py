@@ -13,6 +13,8 @@ import csv
 import io
 import zipfile
 
+from core.shared import subsystem_value
+
 from annotation.chem_reference import load_chem_properties
 from annotation.namespace_mapping import detect_metabolite_namespace_and_map, detect_reaction_namespace_and_map
 from annotation.naming import clean_metabolite_display_name, clean_reaction_display_name, metabolite_base_id_preserve_case
@@ -61,7 +63,7 @@ def reaction_rows(model):
         mnx = to_mnx.get(rxn.id) or ""
         row = {
             "model_id": rxn.id, "name": clean_reaction_display_name(rxn), "equation": rxn.reaction,
-            "subsystem": getattr(rxn, "subsystem", "") or "", "gene_reaction_rule": rxn.gene_reaction_rule or "",
+            "subsystem": subsystem_value(rxn), "gene_reaction_rule": rxn.gene_reaction_rule or "",
             "metanetx_id": mnx,
         }
         for label, _ in REAC_DATABASES:

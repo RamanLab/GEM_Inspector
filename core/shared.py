@@ -116,12 +116,69 @@ def clean(value):
     return str(value)
 
 
-def subsystem_value(reaction):
-    # COBRApy models vary: subsystem may be a string, a list, or absent.
-    value = getattr(reaction, "subsystem", None)
+_SUBSYSTEM_KEYS = {"subsystem", "subsystems", "subsystem_name", "pathway", "pathways"}
+_EMPTY_SUBSYSTEMS = {"", "[]", "{}", "none", "nan", "null", "na", "n/a", "unknown", "[none]", "['']", '[""]'}
+
+
+def _subsystem_parts(value):
+    """Flatten whatever a model stored (string, list, nested list, stringified list) into clean names."""
+    if value is None:
+        return []
     if isinstance(value, (list, tuple, set)):
-        return "; ".join(map(str, value))
-    return str(value or "")
+        parts = []
+        for item in value:
+            parts.extend(_subsystem_parts(item))
+        return parts
+    if hasattr(value, "tolist") and not isinstance(value, str):    # numpy arrays from .mat files
+        return _subsystem_parts(value.tolist())
+    text = str(value).strip()
+    if text.lower() in _EMPTY_SUBSYSTEMS:
+        return []
+    if text[:1] in "[(" and text[-1:] in "])":                      # a list that was stored as text
+        inner = [t.strip(" '\"") for t in text[1:-1].split(",")]
+        return [t for t in inner if t and t.lower() not in _EMPTY_SUBSYSTEMS]
+    return [text]
+
+
+def _group_subsystems(model):
+    """reaction id -> names of the groups (SBML groups / pathways) it belongs to. Built once per model."""
+    cached = getattr(model, "_gi_group_subsystems", None)
+    if cached is not None and cached[0] == len(model.groups):
+        return cached[1]
+    mapping = {}
+    for group in model.groups:
+        name = (group.name or group.id or "").strip()
+        if not name:
+            continue
+        for member in group.members:
+            if hasattr(member, "metabolites"):                       # reactions only
+                mapping.setdefault(member.id, []).append(name)
+    try:
+        model._gi_group_subsystems = (len(model.groups), mapping)
+    except Exception:
+        pass
+    return mapping
+
+
+def subsystem_value(reaction):
+    """The reaction's subsystem(s) as one string. Looks in the subsystem field first, then notes and
+    annotation entries (SUBSYSTEM, pathway ...), then the SBML groups the reaction belongs to."""
+    parts = _subsystem_parts(getattr(reaction, "subsystem", None))
+    if not parts:
+        for source in (getattr(reaction, "notes", None), getattr(reaction, "annotation", None)):
+            if isinstance(source, dict):
+                for key, value in source.items():
+                    if str(key).strip().lower().replace(" ", "_") in _SUBSYSTEM_KEYS:
+                        parts.extend(_subsystem_parts(value))
+            if parts:
+                break
+    if not parts and getattr(reaction, "model", None) is not None and getattr(reaction.model, "groups", None):
+        parts = _group_subsystems(reaction.model).get(reaction.id, [])
+    seen = []
+    for p in parts:
+        if p not in seen:
+            seen.append(p)
+    return "; ".join(seen)
 
 
 def load_uploaded_model(path: Path):
