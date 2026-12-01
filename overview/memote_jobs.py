@@ -105,20 +105,12 @@ def _run_worker(job, solver_mode):
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     job["proc"] = proc
-    last_change, last_data = time.time(), None
     while proc.poll() is None:
         data = _read_json(progress)
         if data:
             job["progress"] = data
-            if data != last_data:
-                last_data, last_change = data, time.time()
-        # Some MEMOTE tests (e.g. unconserved metabolites, a MILP) can run for
-        # hours on a genome-scale model. If one test makes no progress for
-        # STALL_SECONDS, stop the worker; the job is rerun without that test.
-        if time.time() - last_change > STALL_SECONDS and last_data and last_data.get("running"):
-            job["stalled_test"] = last_data["running"]
-            proc.terminate()
-            break
+        # No time limit: some checks solve hard integer programs and can take a long time on genome-scale models,
+        # exactly as in a terminal run. The user can cancel, or choose the faster run that leaves them out.
         touch_model_cache(job["model_id"])
         time.sleep(0.5)
     proc.wait()
