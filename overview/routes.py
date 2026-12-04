@@ -15,6 +15,7 @@ import json
 
 from diagnostics.diet import apply_diet_to_model, entries_from_rows, parse_diet_file
 from diagnostics.media import get_medium, list_media
+from diagnostics.thermopt_cc import thermopt_availability
 from overview import background, memote_jobs
 from overview.analysis import analyze_model, quick_analyze, stream_ko_analysis
 
@@ -113,6 +114,10 @@ def _run_analysis(path):
         ok, info = memote_jobs.memote_available()
         result["memote_available"] = ok
         result["memote_message"] = None if ok else info
+        to_ok, to_solver, to_msg = thermopt_availability()
+        result["thermopt_available"] = to_ok
+        result["thermopt_solver"] = to_solver
+        result["thermopt_message"] = to_msg
         return jsonify(result)
     except Exception as exc:
         traceback.print_exc()   # the full error in the terminal, not only the short message in the page

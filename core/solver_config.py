@@ -16,6 +16,7 @@ import os
 # Best first. Only these can solve integer programs (GapFind, minimal components).
 PREFERENCE = ["gurobi", "cplex", "glpk", "scipy"]
 MILP_SOLVERS = ["gurobi", "cplex", "glpk"]
+COMMERCIAL_MILP_SOLVERS = ["gurobi", "cplex"]
 
 
 def _cores():
@@ -93,6 +94,15 @@ def milp_solver_name():
     if name in MILP_SOLVERS:
         return name
     return next((s for s in MILP_SOLVERS if s in available_solvers()), "glpk")
+
+
+def commercial_milp_solver():
+    """Usable commercial MILP solver (gurobi or cplex), or None when only
+    open-source solvers are available (used by ThermOptCC)."""
+    name = solver_name()
+    if name in COMMERCIAL_MILP_SOLVERS:
+        return name
+    return next((s for s in COMMERCIAL_MILP_SOLVERS if s in available_solvers()), None)
 
 
 def milp_interface():

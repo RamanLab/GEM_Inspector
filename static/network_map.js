@@ -62,6 +62,8 @@ function mapAttachTooltips(cy) {
     <div class="tooltip-row"><span class="tooltip-label">Status</span>${escapeHtml(d.state)} (flux ${fmt(d.flux)})</div>
     <div class="tooltip-row"><span class="tooltip-label">Bounds</span>[${fmt(d.lower_bound, 2)}, ${fmt(d.upper_bound, 2)}]</div>
     ${d.fva ? `<div class="tooltip-row"><span class="tooltip-label">FVA range</span>[${fmt(d.fva[0], 4)}, ${fmt(d.fva[1], 4)}]${d.fva_blocked ? " — blocked" : ""}</div>` : ""}
+    ${d.therm_blocked ? '<div class="tooltip-row"><span class="tooltip-label">ThermOptCC</span>Blocked (sustained only by TIC)</div>' : d.therm_direction ? `<div class="tooltip-row"><span class="tooltip-label">ThermOptCC</span>${escapeHtml(d.therm_direction)}</div>` : ""}
+    ${d.in_tic ? '<div class="tooltip-row"><span class="tooltip-label">Cycle (TIC)</span>Participates in an internal loop</div>' : ""}
     ${d.essential ? '<div class="tooltip-row"><span class="tooltip-label">Essential</span>Knocking it out stops growth</div>' : ""}
     <div class="tooltip-row"><span class="tooltip-label">Subsystem</span>${escapeHtml(d.subsystem || "—")}</div>
     <div class="tooltip-row"><span class="tooltip-label">GPR</span>${escapeHtml(d.genes || "—")}</div>

@@ -50,11 +50,18 @@ Each blocked reaction is then assigned to one of two groups:
 * **Dead-end-linked**: the reaction has at least one participant metabolite that was classified as a dead end. The dead-end metabolites responsible are listed with it.
 * **Not dead-end-linked**: no participant is a dead end, so the blockage arises from something else, for example the medium, a reaction direction, a thermodynamic or loop constraint, or a dependency between several reactions.
 
-Finer subcategories of the second group are not assigned by the tool at present.
-
 !!! warning "Interpretation"
     A high fraction of blocked reactions or dead-end metabolites does not by itself indicate a poor model; it may reflect incomplete knowledge of the organism. The classes are intended to direct inspection, not to establish error.
 
+## Thermodynamic consistency and infeasible cycles (ThermOptCC)
+
+A reaction can be stoichiometrically consistent ($S v = 0$) solely because it participates in, or is sustained by, an internal **thermodynamically infeasible cycle (TIC)**—a closed loop of reactions carrying steady-state flux with zero net input or output, violating the second law of thermodynamics.
+
+GEM Inspector includes a self-contained implementation of **ThermOptCC** (Kumar and Bhatt, 2025) in `diagnostics/thermopt_cc.py` with two levels of inspection:
+
+1. **Cycling (TIC) reaction detection (pure LP, any solver)**: All boundary reactions are closed ($\ell = u = 0$), forced non-zero bounds (such as `ATPM > 0`) are relaxed to include zero, and `spectra_cc` identifies every reaction that can still carry steady-state flux. Because no nutrients enter or leave, these are exactly the reactions that can take part in internal cycles.
+2. **ThermOptCC consistency check (MILP, Gurobi or CPLEX required)**: On the stoichiometrically consistent subnetwork, loop-law free-energy orthogonality ($G - S_{\text{tic}}^\top \mu = 0$, with $v_j > 0 \Rightarrow G_j \le -1$ and $v_j < 0 \Rightarrow G_j \ge 1$ on cycling reactions) is enforced through Gordan LP witness pre-certification followed by sparse-cycle Big-M indicator MILPs (`get_direction=False` by default). Reactions that were consistent under `spectra_cc` yet admit no TIC-free steady state are reported as **thermodynamically blocked** (classed as *In internal cycle (TIC)* or *Dependent on TIC*). Enabling *Also determine feasible reaction directions* (`get_direction=True`) tests both directions of reversible reactions (`<=>`) and reports those restricted to a single thermodynamic direction.
+
 ## Shared computation
 
-The `spectra_cc` blocked-reaction set is computed once per loaded model and reused across the Network Gaps tab, the Reactions table and pathway maps, and the generated model report.
+The `spectra_cc` blocked-reaction set and any completed `ThermOptCC` verdicts are memoized per loaded model and reused across the Network Gaps tab, the Reactions table, and the pathway maps.

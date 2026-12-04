@@ -13,6 +13,8 @@ permanently changing the cached model:
                       cutoff (Minimal Medium tab)
   - network_gaps.py   blocked reactions and dead-end metabolites (Network
                       Gaps tab)
+  - thermopt_cc.py    thermodynamic consistency and infeasible-cycle (TIC)
+                      audit (ThermOptCC, Network Gaps tab)
   - demand_sink.py    demand/sink reaction usage and essentiality audit
   - frog.py           the FROG reproducibility report (FVA, reaction
                       deletions, objective, gene deletions)

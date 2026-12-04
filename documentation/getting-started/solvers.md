@@ -1,6 +1,6 @@
 # Solvers and computing resources
 
-Almost every analysis in GEM Inspector reduces to linear programs (LPs): flux balance analysis, flux variability analysis (FVA), single reaction and gene deletions. One option, the minimal medium with *minimize number of components*, is a mixed-integer program (MILP). The GapFind dead-end classification is solved as linear programs with HiGHS (SciPy) whichever solver is selected, so the solver choice mainly affects FBA, FVA, deletion scans and that one MILP.
+Almost every analysis in GEM Inspector reduces to linear programs (LPs): flux balance analysis, flux variability analysis (FVA), `spectra_cc` consistency checks, and single reaction and gene deletions. Two optional analyses use mixed-integer linear programs (MILPs): the minimal medium with *minimize number of components*, and **ThermOptCC** thermodynamic consistency checking (which specifically requires Gurobi or CPLEX because open-source MILP solvers can stall or violate indicator tolerances on genome-scale Big-M loop constraints; detecting TIC-participating reactions alone remains a pure LP and works on any solver). The GapFind dead-end classification is solved as linear programs with HiGHS (SciPy) whichever solver is selected.
 
 ## Choosing a solver
 

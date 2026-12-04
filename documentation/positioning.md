@@ -11,7 +11,7 @@ Several mature tools address parts of the same problem. This page states what ea
 | Mass and charge balance | Per reaction, with cause and verified fix suggestions | Counts and checks | – | – | – | – | – |
 | Dead-end metabolites | GapFind definition solved by LP; root and downstream classes | Reported in consistency analysis | Structural test with dead-end networks | Blocked metabolites | – | `detectDeadEnds`, `gapFind` | – |
 | Blocked reactions | `spectra_cc`, grouped by dead-end linkage | Reported | Via dead-end test | Via ExtraFastCC | `find_blocked_reactions`, `spectra_cc` | Consistency functions | – |
-| Dilution, duplicate and loop tests | – | Energy-generating cycles | **Yes** | – | – | – | – |
+| Dilution, duplicate and loop tests | TIC detection (LP) & ThermOptCC (Gurobi/CPLEX) | Energy-generating cycles | **Yes** | – | – | – | – |
 | Reproducibility reference data | FROG-style quantities (CSV, HTML) | – | – | – | – | – | **Yes** (standard files) |
 | Active-flux pathway tracing | **Yes**, with knockout comparison | – | Network of flagged reactions | Neighbour views | – | – | – |
 | Interactive network view | Cytoscape.js, compartment lanes | – | Export for Cytoscape | **Yes** (own renderer) | – | – | – |
@@ -40,7 +40,7 @@ Several mature tools address parts of the same problem. This page states what ea
 ## What GEM Inspector does
 
 * Classifies dead-end metabolites into root and inherited classes, independently of the medium.
-* Groups blocked reactions (`spectra_cc`) by linkage to those dead ends.
+* Groups blocked reactions (`spectra_cc`) by linkage to those dead ends, and identifies cycling (TIC) and thermodynamically blocked reactions (`ThermOptCC`, Gurobi/CPLEX required for the MILP step).
 * Explains balance failures by identifier mapping and formula comparison, and verifies each suggested fix.
 * Traces flux-carrying routes between any two metabolites, with before and after knockout comparison, user-editable cofactors, extra metabolites and a compartment view.
 * Converts between identifier namespaces and compares models.
@@ -49,7 +49,7 @@ Several mature tools address parts of the same problem. This page states what ea
 ## What GEM Inspector does not do
 
 * It does not repair or gap-fill models, and it does not edit them. Suggestions are shown for the curator to apply elsewhere.
-* It does not test for dilution-constrained errors, duplicate reactions or flux loops.
+* It does not test for dilution-constrained errors or duplicate reactions (full thermodynamic loop consistency via `ThermOptCC` requires Gurobi or CPLEX).
 * It does not test annotation against SBO terms or provide MEMOTE's version history and continuous-integration workflow.
 * It does not generate the standardised FROG files.
 * It does not further subdivide blocked reactions that are not linked to dead ends (for example by medium, direction or loop constraints).
