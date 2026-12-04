@@ -127,6 +127,7 @@ function showAnalysis(quickData) {
     resetBackground();
     MINMED_RESULT = null;
     NETGAPS_RESULT = null;
+    THERMOPT_RESULT = null;
     DSAUDIT_RESULT = null;
     FROG_RESULT = null;
     if (CURRENT_FROG_EVENTSOURCE) { CURRENT_FROG_EVENTSOURCE.close(); CURRENT_FROG_EVENTSOURCE = null; }
@@ -768,6 +769,8 @@ const REACTION_TABLE_COLUMNS = [
   { key: "fva_min", label: "FVA min" },
   { key: "fva_max", label: "FVA max" },
   { key: "fva_blocked", label: "Blocked", value: r => r.fva_blocked === undefined ? "" : r.fva_blocked ? "Yes" : "No" },
+  { key: "therm_blocked", label: "Thermodynamically blocked", value: r => r.therm_blocked === undefined ? "" : r.therm_blocked ? "Yes" : "No" },
+  { key: "in_tic", label: "In TIC", value: r => r.in_tic === undefined ? "" : r.in_tic ? "Yes" : "No" },
   { key: "balance", label: "Balance" },
   { key: "balance_detail", label: "Imbalance / note" },
 ];
@@ -816,10 +819,12 @@ function renderReactions() {
         <option value="unknown">Balance: can't check (no formula)</option>
         <option value="n/a">Balance: not applicable</option>
       </select>
-      <select id="rxnFva" title="Needs the FVA background analysis">
-        <option value="">FVA: all</option>
-        <option value="blocked">Blocked reactions</option>
-        <option value="free">FVA: can carry flux</option>
+      <select id="rxnFva" title="Needs the FVA background analysis or ThermOptCC">
+        <option value="">FVA / consistency: all</option>
+        <option value="blocked">Blocked reactions (SPECTRA)</option>
+        <option value="free">Can carry steady-state flux</option>
+        <option value="therm_blocked">Thermodynamically blocked (ThermOptCC)</option>
+        <option value="in_tic">In internal cycle (TIC)</option>
       </select>
       <select id="rxnComp">
         <option value="">All compartments</option>
@@ -864,7 +869,10 @@ function renderReactions() {
       (!gpr || (gpr === "has" ? !!(r.gene_reaction_rule || "").trim() : !(r.gene_reaction_rule || "").trim())) &&
       (!comp || (r.compartments || []).includes(comp)) &&
       (!bal || (r.balance || "n/a") === bal) &&
-      (!fvaF || (fvaF === "blocked" ? r.fva_blocked === true : r.fva_blocked === false))
+      (!fvaF || (fvaF === "blocked" ? r.fva_blocked === true
+        : fvaF === "free" ? r.fva_blocked === false
+        : fvaF === "therm_blocked" ? r.therm_blocked === true
+        : r.in_tic === true))
     );
     rxnCurrentRows = rows;
     const bar = $("rxnBalanceBar");
@@ -878,7 +886,7 @@ function renderReactions() {
     }
     $("rxnCount").textContent = `${rows.length} / ${DATA.reactions.length}`;
     $("rxnBody").innerHTML = rows.map(r => `<tr class="${r.metanetx_id ? "" : "row-unmapped"}" title="${r.metanetx_id ? "" : "Not mapped to MetaNetX -- see the warning in the Overview tab"}">
-      <td><strong>${escapeHtml(r.id)}</strong>${r.fva_blocked ? ' <span class="badge bad" title="Cannot carry flux under the current bounds (SPECTRA consistency check)">blocked</span>' : ""}</td>
+      <td><strong>${escapeHtml(r.id)}</strong>${r.fva_blocked ? ' <span class="badge bad" title="Cannot carry flux under the current bounds (SPECTRA consistency check)">blocked</span>' : ""}${r.therm_blocked ? ' <span class="badge warn" title="Stoichiometrically consistent, but carries flux only via an infeasible cycle (ThermOptCC)">therm-blocked</span>' : ""}${r.in_tic ? ' <span class="badge" title="Participates in an internal cycle when boundary reactions are closed">TIC</span>' : ""}</td>
       <td>${escapeHtml(r.metanetx_id || "—")}</td>
       <td class="wrap">${escapeHtml(r.name)}</td>
       <td class="wrap ent-eq">${equationHtml(r.equation)}</td>
@@ -1484,6 +1492,53 @@ function renderMinimalMediumTable(components) {
 // ---------------------------------------------------------------------------
 
 let NETGAPS_RESULT = null;   // both steps, set once the second one is done
+let THERMOPT_RESULT = null;
+
+const THERMOPT_BLOCKED_CSV_COLUMNS = [
+  { key: "id", label: "Original ID" },
+  { key: "metanetx_id", label: "MetaNetX ID" },
+  { key: "name", label: "Reaction name" },
+  { key: "subsystem", label: "Subsystem" },
+  { key: "type", label: "Type" },
+  { key: "compartments", label: "Compartment", value: r => (r.compartments || []).map(c => COMP_NAMES[c] || c).join("; ") },
+  { key: "lower_bound", label: "LB" },
+  { key: "upper_bound", label: "UB" },
+  { key: "gene_reaction_rule", label: "GPR" },
+  { key: "class_label", label: "Class" },
+  { key: "reaction_string", label: "Reaction" },
+];
+const THERMOPT_BLOCKED_TABLE_COLUMNS = THERMOPT_BLOCKED_CSV_COLUMNS.slice(0, -1);
+
+const THERMOPT_CYCLE_CSV_COLUMNS = [
+  { key: "id", label: "Original ID" },
+  { key: "metanetx_id", label: "MetaNetX ID" },
+  { key: "name", label: "Reaction name" },
+  { key: "subsystem", label: "Subsystem" },
+  { key: "type", label: "Type" },
+  { key: "compartments", label: "Compartment", value: r => (r.compartments || []).map(c => COMP_NAMES[c] || c).join("; ") },
+  { key: "lower_bound", label: "LB" },
+  { key: "upper_bound", label: "UB" },
+  { key: "verdict", label: "Verdict" },
+  { key: "gene_reaction_rule", label: "GPR" },
+  { key: "reaction_string", label: "Reaction" },
+];
+const THERMOPT_CYCLE_TABLE_COLUMNS = THERMOPT_CYCLE_CSV_COLUMNS.slice(0, -1);
+
+const THERMOPT_DIR_CSV_COLUMNS = [
+  { key: "id", label: "Original ID" },
+  { key: "metanetx_id", label: "MetaNetX ID" },
+  { key: "name", label: "Reaction name" },
+  { key: "subsystem", label: "Subsystem" },
+  { key: "type", label: "Type" },
+  { key: "compartments", label: "Compartment", value: r => (r.compartments || []).map(c => COMP_NAMES[c] || c).join("; ") },
+  { key: "lower_bound", label: "LB" },
+  { key: "upper_bound", label: "UB" },
+  { key: "feasible_direction", label: "Thermodynamic direction" },
+  { key: "in_tic", label: "In TIC?", value: r => (r.in_tic ? "Yes" : "No") },
+  { key: "gene_reaction_rule", label: "GPR" },
+  { key: "reaction_string", label: "Reaction" },
+];
+const THERMOPT_DIR_TABLE_COLUMNS = THERMOPT_DIR_CSV_COLUMNS.slice(0, -1);
 
 const NETGAPS_BLOCKED_CSV_COLUMNS = [
   { key: "id", label: "Original ID" },
@@ -1516,6 +1571,9 @@ let gapsDeadendCurrentRows = [];
 
 function renderNetworkGaps() {
   gapsDeadData = gapsBlockedData = null;
+  const toAvail = !!(DATA && DATA.thermopt_available);
+  const toSolver = DATA && DATA.thermopt_solver ? escapeHtml(DATA.thermopt_solver) : "";
+  const toMsg = DATA && DATA.thermopt_message ? escapeHtml(DATA.thermopt_message) : "";
   $("gaps").innerHTML = `
     <h2>Dead-end metabolites &amp; blocked reactions</h2>
     <div class="note">
@@ -1537,6 +1595,27 @@ function renderNetworkGaps() {
     ${progressBarHtml("gapsProgress")}
     <div id="gapsResults"></div>
 
+    <h2>Thermodynamic consistency &amp; loop audit (ThermOptCC)</h2>
+    <div class="note">
+      A reaction can pass stoichiometric consistency (<code>spectra_cc</code>) solely because it participates in, or is
+      fed by, an internal <strong>thermodynamically infeasible cycle (TIC)</strong> — a closed loop cycling flux with
+      zero net input or output. <strong>ThermOptCC</strong> (Kumar &amp; Bhatt, 2025) enforces loop-law free-energy
+      constraints to pinpoint stoichiometrically consistent reactions that become <em>thermodynamically blocked</em>
+      once TICs are forbidden, along with every reaction able to cycle internally. Enable the optional checkbox to
+      also check whether nominally reversible reactions (<code>&lt;=&gt;</code>) are thermodynamically restricted to a
+      single direction (roughly twice the work).
+      ${toAvail ? "" : `<br><strong>Solver note:</strong> ${toMsg}`}
+    </div>
+    <div class="toolbar">
+      <button id="thermoptRunBtn" type="button" ${toAvail ? "" : 'disabled title="Requires Gurobi or CPLEX"'}>Run ThermOptCC${toSolver ? ` (${toSolver})` : ""}</button>
+      <label class="debug-toggle"><input type="checkbox" id="thermoptGetDir"> Also determine feasible reaction directions</label>
+      <button id="thermoptCyclesBtn" type="button" class="secondary" title="Pure-LP check (SPECTRA with boundaries closed); works on any solver">Detect cycling (TIC) reactions only (LP)</button>
+      <span id="thermoptCount"></span>
+    </div>
+    <div id="thermoptStatus" class="debug-status"></div>
+    ${progressBarHtml("thermoptProgress")}
+    <div id="thermoptResults"></div>
+
     <h2>Demand &amp; sink audit</h2>
     <div class="note">
       Every demand and sink reaction (single-metabolite boundary reactions used for things like forced
@@ -1555,6 +1634,8 @@ function renderNetworkGaps() {
     <div id="dsAuditResults"></div>
   `;
   $("gapsRunBtn").addEventListener("click", runNetworkGaps);
+  $("thermoptRunBtn").addEventListener("click", () => runThermOptCC(false));
+  $("thermoptCyclesBtn").addEventListener("click", () => runThermOptCC(true));
   $("dsAuditRunBtn").addEventListener("click", runDemandSinkAudit);
 }
 
@@ -1690,6 +1771,216 @@ function renderDeadEndTable(rows) {
     </table></div>
   `;
   attachTableTools("gapsDeadendTable", wrap.querySelector(".toolbar"), NETGAPS_DEADEND_CSV_COLUMNS, () => gapsDeadendCurrentRows, "dead_end_metabolites");
+}
+
+let thermoptBlockedRows = [], thermoptCycleRows = [], thermoptDirRows = [], thermoptBlockedFilter = null;
+
+async function runThermOptCC(cyclesOnly) {
+  if (!MODEL_ID) {
+    $("thermoptStatus").innerHTML = `<span class="error">Model session expired — please re-run the initial analysis.</span>`;
+    return;
+  }
+  const runBtn = $("thermoptRunBtn"), cycBtn = $("thermoptCyclesBtn");
+  const getDir = !cyclesOnly && $("thermoptGetDir") && $("thermoptGetDir").checked;
+  runBtn.disabled = true; cycBtn.disabled = true;
+  progressStart("thermoptProgress");
+  $("thermoptCount").textContent = "";
+  $("thermoptResults").innerHTML = "";
+  $("thermoptStatus").textContent = cyclesOnly
+    ? "Detecting cycling (TIC) reactions via SPECTRA…"
+    : `Running ThermOptCC${getDir ? " (with reaction directions)" : ""}…`;
+  try {
+    const res = await fetch("/api/thermopt-cc", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model_id: MODEL_ID, get_direction: getDir, cycles_only: !!cyclesOnly }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || "ThermOptCC failed");
+    THERMOPT_RESULT = data;
+    thermoptBlockedFilter = null;
+
+    const ticSet = new Set((data.cycle_reactions || []).map(r => r.id));
+    const tbSet = new Set((data.therm_blocked_reactions || []).map(r => r.id));
+    DATA.reactions.forEach(x => {
+      x.in_tic = ticSet.has(x.id);
+      if (data.mode === "full") x.therm_blocked = tbSet.has(x.id);
+    });
+    if (typeof keepControls === "function") keepControls("reactions", renderReactions);
+
+    $("thermoptStatus").textContent = data.note || "";
+    const parts = [];
+    if (data.mode === "full") parts.push(`${data.therm_blocked_reactions.length} thermodynamically blocked`);
+    parts.push(`${data.cycle_reactions.length} cycling (TIC) reaction(s)`);
+    if (getDir) parts.push(`${data.direction_restricted_reactions.length} direction-restricted`);
+    $("thermoptCount").textContent = parts.join(" · ");
+    renderThermOptResults(data);
+  } catch (err) {
+    $("thermoptStatus").innerHTML = `<span class="error">${escapeHtml(err.message)}</span>`;
+  } finally {
+    progressDone("thermoptProgress");
+    if (DATA && DATA.thermopt_available) runBtn.disabled = false;
+    cycBtn.disabled = false;
+  }
+}
+
+function renderThermOptResults(data) {
+  const root = $("thermoptResults");
+  let html = "";
+  if (data.mode === "full") {
+    html += `<h3>Thermodynamically blocked reactions</h3><div id="thermoptBlockedChips"></div><div id="thermoptBlockedWrap"></div>`;
+    if (data.get_direction) {
+      html += `<h3>Direction-restricted reversible reactions</h3><div id="thermoptDirWrap"></div>`;
+    }
+  }
+  html += `<h3>Cycling (TIC) reactions</h3><div id="thermoptCycleWrap"></div>`;
+  root.innerHTML = html;
+
+  if (data.mode === "full") {
+    drawThermOptBlocked(data);
+    if (data.get_direction) renderThermOptDirTable(data.direction_restricted_reactions || []);
+  }
+  renderThermOptCycleTable(data.cycle_reactions || []);
+}
+
+function drawThermOptBlocked(data) {
+  const allRows = data.therm_blocked_reactions || [];
+  const labels = data.class_labels || { in_tic: "In internal cycle (TIC)", tic_dependent: "Dependent on TIC" };
+  const counts = {};
+  allRows.forEach(r => { counts[r.class_key] = (counts[r.class_key] || 0) + 1; });
+  const chips = Object.entries(labels).filter(([k]) => counts[k]).map(([k, lbl]) =>
+    `<button type="button" class="gap-chip to-chip ${thermoptBlockedFilter === k ? "active" : ""}" data-to-class="${k}">${escapeHtml(lbl)} <strong>${counts[k]}</strong></button>`
+  );
+  $("thermoptBlockedChips").innerHTML = chips.length ? `<div class="gap-chips">${chips.join("")}</div>` : "";
+  $("thermoptBlockedChips").querySelectorAll(".to-chip").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.toClass;
+    thermoptBlockedFilter = thermoptBlockedFilter === k ? null : k;
+    drawThermOptBlocked(data);
+  }));
+  const rows = thermoptBlockedFilter ? allRows.filter(r => r.class_key === thermoptBlockedFilter) : allRows;
+  renderThermOptBlockedTable(rows);
+  setTimeout(() => makeSortable("thermoptBlockedTable", rows, renderThermOptBlockedTable), 0);
+}
+
+function renderThermOptBlockedTable(rows) {
+  thermoptBlockedRows = rows;
+  const wrap = $("thermoptBlockedWrap");
+  if (!rows.length) {
+    wrap.innerHTML = `<div class="note">No stoichiometrically consistent reactions become blocked once infeasible cycles are excluded.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <div class="toolbar"></div>
+    <div class="table-wrap"><table id="thermoptBlockedTable">
+      <thead><tr>
+        <th data-key="id">Original ID</th>
+        <th data-key="metanetx_id">MetaNetX ID</th>
+        <th data-key="name">Name</th>
+        <th data-key="subsystem">Subsystem</th>
+        <th data-key="type">Type</th>
+        <th data-key="compartments">Compartment</th>
+        <th data-key="lower_bound">LB</th>
+        <th data-key="upper_bound">UB</th>
+        <th data-key="gene_reaction_rule">GPR</th>
+        <th data-key="class_label">Class</th>
+      </tr></thead>
+      <tbody>${rows.map(r => `<tr class="${r.metanetx_id ? "" : "row-unmapped"}">
+        <td><strong>${entityLink("rxn", r.id)}</strong></td>
+        <td>${escapeHtml(r.metanetx_id || "—")}</td>
+        <td class="wrap">${escapeHtml(r.name || "—")}</td>
+        <td>${escapeHtml(r.subsystem || "—")}</td>
+        <td>${reactionTypeBadge(r.type)}</td>
+        <td>${compartmentBadges(r.compartments)}</td>
+        <td class="num">${fmt(r.lower_bound, 2)}</td>
+        <td class="num">${fmt(r.upper_bound, 2)}</td>
+        <td class="wrap">${gprHtml(r.gene_reaction_rule)}</td>
+        <td>${gapClassBadge(r.class_key, r.class_label)}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>
+  `;
+  attachTableTools("thermoptBlockedTable", wrap.querySelector(".toolbar"), THERMOPT_BLOCKED_TABLE_COLUMNS, () => thermoptBlockedRows, "thermodynamically_blocked_reactions", THERMOPT_BLOCKED_CSV_COLUMNS);
+}
+
+function renderThermOptDirTable(rows) {
+  thermoptDirRows = rows;
+  const wrap = $("thermoptDirWrap");
+  if (!rows.length) {
+    wrap.innerHTML = `<div class="note">Every unblocked reversible reaction can carry flux in both directions thermodynamically.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <div class="toolbar"></div>
+    <div class="table-wrap"><table id="thermoptDirTable">
+      <thead><tr>
+        <th data-key="id">Original ID</th>
+        <th data-key="metanetx_id">MetaNetX ID</th>
+        <th data-key="name">Name</th>
+        <th data-key="subsystem">Subsystem</th>
+        <th data-key="type">Type</th>
+        <th data-key="compartments">Compartment</th>
+        <th data-key="lower_bound">LB</th>
+        <th data-key="upper_bound">UB</th>
+        <th data-key="feasible_direction">Thermodynamic direction</th>
+        <th data-key="in_tic">In TIC?</th>
+        <th data-key="gene_reaction_rule">GPR</th>
+      </tr></thead>
+      <tbody>${rows.map(r => `<tr class="${r.metanetx_id ? "" : "row-unmapped"}">
+        <td><strong>${entityLink("rxn", r.id)}</strong></td>
+        <td>${escapeHtml(r.metanetx_id || "—")}</td>
+        <td class="wrap">${escapeHtml(r.name || "—")}</td>
+        <td>${escapeHtml(r.subsystem || "—")}</td>
+        <td>${reactionTypeBadge(r.type)}</td>
+        <td>${compartmentBadges(r.compartments)}</td>
+        <td class="num">${fmt(r.lower_bound, 2)}</td>
+        <td class="num">${fmt(r.upper_bound, 2)}</td>
+        <td><span class="badge warn">${escapeHtml(r.feasible_direction)}</span></td>
+        <td>${r.in_tic ? "Yes" : "No"}</td>
+        <td class="wrap">${gprHtml(r.gene_reaction_rule)}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>
+  `;
+  setTimeout(() => makeSortable("thermoptDirTable", rows, renderThermOptDirTable), 0);
+  attachTableTools("thermoptDirTable", wrap.querySelector(".toolbar"), THERMOPT_DIR_TABLE_COLUMNS, () => thermoptDirRows, "thermopt_direction_restricted", THERMOPT_DIR_CSV_COLUMNS);
+}
+
+function renderThermOptCycleTable(rows) {
+  thermoptCycleRows = rows;
+  const wrap = $("thermoptCycleWrap");
+  if (!rows.length) {
+    wrap.innerHTML = `<div class="note">No internal thermodynamically infeasible cycles (TICs) detected.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <div class="toolbar"></div>
+    <div class="table-wrap"><table id="thermoptCycleTable">
+      <thead><tr>
+        <th data-key="id">Original ID</th>
+        <th data-key="metanetx_id">MetaNetX ID</th>
+        <th data-key="name">Name</th>
+        <th data-key="subsystem">Subsystem</th>
+        <th data-key="type">Type</th>
+        <th data-key="compartments">Compartment</th>
+        <th data-key="lower_bound">LB</th>
+        <th data-key="upper_bound">UB</th>
+        <th data-key="verdict">Verdict</th>
+        <th data-key="gene_reaction_rule">GPR</th>
+      </tr></thead>
+      <tbody>${rows.map(r => `<tr class="${r.metanetx_id ? "" : "row-unmapped"}">
+        <td><strong>${entityLink("rxn", r.id)}</strong></td>
+        <td>${escapeHtml(r.metanetx_id || "—")}</td>
+        <td class="wrap">${escapeHtml(r.name || "—")}</td>
+        <td>${escapeHtml(r.subsystem || "—")}</td>
+        <td>${reactionTypeBadge(r.type)}</td>
+        <td>${compartmentBadges(r.compartments)}</td>
+        <td class="num">${fmt(r.lower_bound, 2)}</td>
+        <td class="num">${fmt(r.upper_bound, 2)}</td>
+        <td><span class="badge ${r.verdict === "Blocked" ? "bad" : ""}">${escapeHtml(r.verdict || "In TIC")}</span></td>
+        <td class="wrap">${gprHtml(r.gene_reaction_rule)}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>
+  `;
+  setTimeout(() => makeSortable("thermoptCycleTable", rows, renderThermOptCycleTable), 0);
+  attachTableTools("thermoptCycleTable", wrap.querySelector(".toolbar"), THERMOPT_CYCLE_TABLE_COLUMNS, () => thermoptCycleRows, "tic_cycle_reactions", THERMOPT_CYCLE_CSV_COLUMNS);
 }
 
 let DSAUDIT_RESULT = null;

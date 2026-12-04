@@ -13,6 +13,7 @@ from diagnostics.demand_sink import compute_demand_sink_audit
 from diagnostics.frog import stream_frog_report
 from diagnostics.minimal_medium import compute_minimal_medium_report
 from diagnostics.network_gaps import compute_blocked_report, compute_dead_end_report, compute_network_gaps_report
+from diagnostics.thermopt_cc import compute_thermopt_report
 
 diagnostics_bp = Blueprint("diagnostics", __name__)
 
@@ -94,6 +95,26 @@ def api_network_gaps():
     """Both Network Gaps steps in one response (used by the report)."""
     model, error = _cached_model(request.json)
     return error or _report_response(lambda: compute_network_gaps_report(model))
+
+
+@diagnostics_bp.post("/api/thermopt-cc")
+def api_thermopt_cc():
+    """On-request thermodynamic consistency and TIC audit (ThermOptCC) in the
+    Network Gaps tab. `get_direction` defaults to False; `cycles_only` runs the
+    pure-LP SPECTRA cycle check on any solver."""
+    body = request.json or {}
+    model, error = _cached_model(body)
+    if error:
+        return error
+    try:
+        tol = float(body.get("tol", 1e-4))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid flux threshold (tol)."}), 400
+    get_direction = str(body.get("get_direction", "false")).strip().lower() in ("1", "true", "yes")
+    cycles_only = str(body.get("cycles_only", "false")).strip().lower() in ("1", "true", "yes")
+    return _report_response(
+        lambda: compute_thermopt_report(model, tol=tol, get_direction=get_direction, cycles_only=cycles_only)
+    )
 
 
 @diagnostics_bp.post("/api/demand-sink-audit")

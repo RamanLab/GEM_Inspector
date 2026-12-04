@@ -7,6 +7,7 @@ const gapsFilter = { dead: null, blocked: null };
 const GAP_BADGE_STYLE = {
   rnp: "bad", rnc: "bad", dnp: "warn", unc: "warn",
   dead_end_linked: "bad", not_dead_end_linked: "warn",
+  in_tic: "bad", tic_dependent: "warn",
 };
 
 function gapClassBadge(key, label) {

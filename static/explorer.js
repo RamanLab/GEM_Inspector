@@ -345,7 +345,10 @@ function expDiagnosis(n) {
   if (d.kind === "rxn") {
     const bits = [];
     if (d.fva_blocked || d.state === "blocked") bits.push("This reaction cannot carry flux under the current bounds" + (d.fva_blocked ? " (FVA)" : "") + ". Check whether a substrate is unmakeable or the bounds/direction are too tight.");
+    else if (d.therm_blocked) bits.push("Thermodynamically blocked (ThermOptCC): carries steady-state flux only via an infeasible internal cycle (TIC).");
     else if (d.state === "inactive") bits.push("Allowed by its bounds but carries no flux in the current solution.");
+    if (d.therm_direction) bits.push(`ThermOptCC feasible direction: ${d.therm_direction}.`);
+    if (d.in_tic) bits.push("Participates in an internal cycle (TIC).");
     if (d.essential) bits.push("Essential: knocking it out stops growth.");
     return bits.join(" ");
   }
