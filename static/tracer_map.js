@@ -15,6 +15,7 @@ function resetTracer() {
   TRACER_RESULT = null;
   TRACER_PICKS.extra = []; TRACER_PICKS.knockout = [];
   TRACER_VIEW.destroy();
+  if (typeof resetSubsystemView === "function") resetSubsystemView();
   if (typeof EXP !== "undefined" && EXP.cy) { EXP.cy.destroy(); EXP.cy = null; }
 }
 
@@ -44,6 +45,7 @@ function renderTracer() {
     <div class="trc-subtabs">
       <button type="button" class="trc-subtab active" data-sub="Route">Route: start → target</button>
       <button type="button" class="trc-subtab" data-sub="Explore">Explore: draw your own graph</button>
+      <button type="button" class="trc-subtab" data-sub="Sub">Subsystem view: map by subsystem / compartment</button>
     </div>
     <div id="trcRouteView">
     <div class="note">
@@ -74,11 +76,14 @@ function renderTracer() {
     ${progressBarHtml("trcProgress")}
     <div id="trcResult"></div>
     </div>
-    <div id="trcExploreView" class="hidden"></div>`;
+    <div id="trcExploreView" class="hidden"></div>
+    <div id="trcSubView" class="hidden"></div>`;
   document.querySelectorAll(".trc-subtab").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll(".trc-subtab").forEach(x => x.classList.toggle("active", x === b));
     $("trcRouteView").classList.toggle("hidden", b.dataset.sub !== "Route");
     $("trcExploreView").classList.toggle("hidden", b.dataset.sub !== "Explore");
+    $("trcSubView").classList.toggle("hidden", b.dataset.sub !== "Sub");
+    if (b.dataset.sub === "Sub" && typeof ensureSubsystemView === "function") ensureSubsystemView();
   }));
   renderExplorer();
 

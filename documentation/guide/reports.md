@@ -10,4 +10,4 @@ The *Analyze multiple models* workflow takes two to five models (the server reje
 
 ## CSV, Excel and clipboard
 
-Tables across the tool can be searched, filtered and sorted by column. The principal result tables (minimal medium, dead-end metabolites, blocked reactions, demand and sink audit, balance audit, FROG, model comparison) can be copied to the clipboard or exported as CSV; the audit and comparison results are also available as Excel workbooks.
+Tables across the tool can be searched, filtered and sorted by column. The principal result tables (minimal medium, dead-end metabolites, blocked reactions, demand and sink audit, balance audit, FROG, model comparison) can be copied to the clipboard or exported as CSV; the audit and comparison results are also available as Excel workbooks. The model comparison workbook has a summary sheet, one filterable sheet per component with the paired values of both models and what differs, and sheets for subsystems, compartments and medium; the same content is available as an HTML page. Lists in the Compare models tab can be filtered before they are copied or exported.

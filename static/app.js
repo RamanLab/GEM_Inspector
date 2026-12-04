@@ -263,10 +263,21 @@ function updateProgressBar(current, total) {
 // Every sub-tab is still a `.tab[data-tab]` button controlling the `.panel`
 // with that id, so existing code (e.g. `$("debugTab").click()`) keeps working.
 const LAST_TAB_IN_MODULE = {};
+const LAST_TAB_IN_GROUP = {};
+const ACTIVE_GROUP = {};   // module -> the group whose sub-tabs are showing (modules with groups only)
+document.querySelectorAll(".groupnav").forEach(n => {
+  ACTIVE_GROUP[n.dataset.module] = n.querySelector(".grpbtn")?.dataset.group;
+});
 
-function showModule(moduleId) {
+function showModule(moduleId, group) {
+  if (group) ACTIVE_GROUP[moduleId] = group;
+  const g = ACTIVE_GROUP[moduleId];
   document.querySelectorAll(".modbtn").forEach(b => b.classList.toggle("active", b.dataset.module === moduleId));
-  document.querySelectorAll(".subnav").forEach(n => n.classList.toggle("hidden", n.dataset.module !== moduleId));
+  document.querySelectorAll(".subnav").forEach(n => {
+    const show = n.dataset.module === moduleId && (!n.dataset.group || n.dataset.group === g);
+    n.classList.toggle("hidden", !show);
+  });
+  document.querySelectorAll(".grpbtn").forEach(b => b.classList.toggle("active", b.dataset.module === moduleId && b.dataset.group === g));
 }
 
 function goToTab(tabId) {
@@ -283,8 +294,20 @@ document.querySelectorAll(".tab").forEach(btn => {
     const nav = btn.closest(".subnav");
     if (nav) {
       LAST_TAB_IN_MODULE[nav.dataset.module] = btn.dataset.tab;
-      showModule(nav.dataset.module);
+      LAST_TAB_IN_GROUP[`${nav.dataset.module}/${nav.dataset.group || ""}`] = btn.dataset.tab;
+      showModule(nav.dataset.module, nav.dataset.group);
     }
+  });
+});
+
+// A group button (for example "Network integrity") shows that group's sub-tabs and opens the one used last.
+document.querySelectorAll(".grpbtn").forEach(gb => {
+  gb.addEventListener("click", () => {
+    const { module, group } = gb.dataset;
+    showModule(module, group);
+    const target = LAST_TAB_IN_GROUP[`${module}/${group}`]
+      || document.querySelector(`.subnav[data-module="${module}"][data-group="${group}"] .tab`)?.dataset.tab;
+    if (target) goToTab(target);
   });
 });
 
@@ -556,6 +579,7 @@ function renderAll() {
   renderPrecursors();
   renderModelCompare();
   renderTranslate(); renderMetanetxTranslate(); renderGenes(); renderThresholdRows();
+  renderDiagExtras();
 }
 
 function renderSummary() {
@@ -683,6 +707,34 @@ function renderOverview() {
   renderMemoteBox();
 }
 
+// Red, collapsed "did not map to MetaNetX" error box for the Annotation tab: the count is the headline, the full
+// id lists open on click.
+function annotationMapErrorHtml() {
+  const audit = DATA.namespace_audit, s = DATA.stats || {};
+  if (!audit) return "";
+  const nm = audit.unmapped_metabolite_count || 0, nr = audit.unmapped_reaction_count || 0;
+  if (!nm && !nr) {
+    return `<div class="ann-ok">All metabolite and reaction identifiers resolved to MetaNetX.</div>`;
+  }
+  const block = (n, total, kind, label, items) => n ? `
+    <h4>${n} of ${total} ${kind}s <span class="stoich">(${fmt(100 * n / total, 1)}%)</span></h4>
+    <p class="stoich">Model namespace detected: <strong>${escapeHtml(label || "unknown")}</strong>. Rows are also highlighted red in the ${kind === "metabolite" ? "Metabolites" : "Reactions"} tab.</p>
+    ${unmappedAuditItemsHtml(items, kind, 0)}` : "";
+  return `
+    <details class="ann-error">
+      <summary><span class="ann-error-icon">!</span>
+        <span><strong>${nm + nr} identifiers did not map to MetaNetX</strong> — ${nm} metabolite${nm === 1 ? "" : "s"}, ${nr} reaction${nr === 1 ? "" : "s"}. Click to see every unmatched ID.</span></summary>
+      <div class="ann-error-body">
+        <p class="ann-why"><strong>Why this matters.</strong> MetaNetX (MNXref) is the reference that lets identifiers from BiGG, ModelSEED, KEGG, MetaCyc and other namespaces be
+          resolved to the same chemical or reaction entity (Moretti et al., <em>Nucleic Acids Res.</em> 49:D570–D574, 2021). An identifier with no MetaNetX match cannot be
+          cross-linked, so it silently breaks model comparison, gap-filling against reference databases, and merging with other reconstructions. Unmatched IDs usually indicate
+          mixed namespaces, deprecated or lab-specific names, or typos, and should be renamed to the model's dominant convention or annotated explicitly.</p>
+        ${block(nm, nm + (audit.mapped_metabolite_count || 0), "metabolite", (s.namespace_metabolites || {}).label, audit.unmapped_metabolites)}
+        ${block(nr, nr + (audit.mapped_reaction_count || 0), "reaction", (s.namespace_reactions || {}).label, audit.unmapped_reactions)}
+      </div>
+    </details>`;
+}
+
 function renderAnnotation() {
   const s = DATA.stats;
   const ns = s.namespace_metabolites || {};
@@ -690,22 +742,28 @@ function renderAnnotation() {
   const conv = s.compartment_convention || {};
   $("annotation").innerHTML = `
     <h2>ID namespaces &amp; annotation</h2>
-    <p class="memote-desc">Which identifier convention the model uses for metabolites, reactions and compartments, and how consistently. More annotation and translation tools will be added to this module.</p>
-    <div class="objective-grid">
-      ${annotationCardHtml("ID namespace — metabolites", ns.label, ns.example, ns.coverage != null ? ns.coverage * 100 : null)}
-      ${annotationCardHtml("ID namespace — reactions", nsR.label, nsR.example, nsR.coverage != null ? nsR.coverage * 100 : null)}
-      ${annotationCardHtml("Compartment annotation", conv.label, conv.example, null)}
+    <div class="ann-download">
+      <div>
+        <strong>Download all ID mappings</strong>
+        <div class="stoich">Every metabolite and reaction with its MetaNetX id and its ids in BiGG, VMH, ModelSEED, KEGG and MetaCyc (several ids separated by “;”).
+          Metabolites are matched without the compartment tag. If MetaNetX's <code>chem_prop.tsv</code> is in the data folder, its name, formula and charge are added.</div>
+      </div>
+      <div class="ann-download-btns">
+        <a class="button-link" href="/api/id-mappings/${MODEL_ID}?what=metabolites">Metabolites (TSV)</a>
+        <a class="button-link" href="/api/id-mappings/${MODEL_ID}?what=reactions">Reactions (TSV)</a>
+        <a class="button-link" href="/api/id-mappings/${MODEL_ID}?what=zip">Both (ZIP)</a>
+      </div>
     </div>
-    ${namespaceAuditWarningsHtml(15)}
-    <h3>Download all ID mappings</h3>
-    <p class="memote-desc">Every metabolite and every reaction of this model with its MetaNetX id and its ids in BiGG, VMH, ModelSEED, KEGG and MetaCyc
-      (several ids for one compound are separated by “;”). Metabolites are matched without their compartment tag. If MetaNetX's <code>chem_prop.tsv</code>
-      is in the data folder, its reference name, formula and charge are added for comparison.</p>
-    <div class="toolbar">
-      <a class="button-link" href="/api/id-mappings/${MODEL_ID}?what=metabolites">Metabolites (TSV)</a>
-      <a class="button-link" href="/api/id-mappings/${MODEL_ID}?what=reactions">Reactions (TSV)</a>
-      <a class="button-link" href="/api/id-mappings/${MODEL_ID}?what=zip">Both (ZIP)</a>
-    </div>
+    <div id="annCoverage"><h3>Annotation coverage per database</h3><div class="note">Reading the model's cross-references…</div></div>
+    ${annotationMapErrorHtml()}
+    <details class="ann-details">
+      <summary>ID namespace &amp; compartment convention</summary>
+      <div class="objective-grid">
+        ${annotationCardHtml("ID namespace — metabolites", ns.label, ns.example, ns.coverage != null ? ns.coverage * 100 : null)}
+        ${annotationCardHtml("ID namespace — reactions", nsR.label, nsR.example, nsR.coverage != null ? nsR.coverage * 100 : null)}
+        ${annotationCardHtml("Compartment annotation", conv.label, conv.example, null)}
+      </div>
+    </details>
   `;
 }
 
@@ -771,6 +829,7 @@ const REACTION_TABLE_COLUMNS = [
   { key: "fva_blocked", label: "Blocked", value: r => r.fva_blocked === undefined ? "" : r.fva_blocked ? "Yes" : "No" },
   { key: "therm_blocked", label: "Thermodynamically blocked", value: r => r.therm_blocked === undefined ? "" : r.therm_blocked ? "Yes" : "No" },
   { key: "in_tic", label: "In TIC", value: r => r.in_tic === undefined ? "" : r.in_tic ? "Yes" : "No" },
+  { key: "annotation", label: "Cross-references", value: r => join(r.annotation) },
   { key: "balance", label: "Balance" },
   { key: "balance_detail", label: "Imbalance / note" },
 ];
@@ -789,6 +848,11 @@ function balanceBadge(r) {
     return `<a class="badge ${st === "unbalanced" ? "bad" : "warn"} bal-link" data-rxn="${escapeHtml(r.id)}" title="${escapeHtml(tip)}">${st} ↗</a>`;
   }
   return `<span class="badge ${st === "balanced" ? "good" : ""}" title="${escapeHtml(tip)}">${escapeHtml(st)}</span>`;
+}
+
+// Cross-references stored in the model, shortened: the first three, the rest in a tooltip.
+function xrefCell(items) {
+  return (typeof xrefChips === "function") ? xrefChips(items, 4) : escapeHtml((items || []).slice(0, 3).join(", ")) || "—";
 }
 
 let rxnCurrentRows = [];
@@ -826,6 +890,8 @@ function renderReactions() {
         <option value="therm_blocked">Thermodynamically blocked (ThermOptCC)</option>
         <option value="in_tic">In internal cycle (TIC)</option>
       </select>
+      <select id="rxnXref"><option value="">Cross-refs: any</option><option value="has">With cross-references</option><option value="none">Without cross-references</option></select>
+      <select id="rxnDb" title="Only reactions that carry an identifier from this database"><option value="">Database: any</option>${(typeof xrefDatabases === "function" ? xrefDatabases(DATA.reactions) : []).map(([d, n]) => `<option value="${escapeHtml(d)}">${escapeHtml(d)} (${n})</option>`).join("")}</select>
       <select id="rxnComp">
         <option value="">All compartments</option>
         ${[...new Set(DATA.reactions.flatMap(r => r.compartments || []))].sort().map(c => `<option value="${escapeHtml(c)}">${escapeHtml(COMP_NAMES[c] || c)}</option>`).join("")}
@@ -848,6 +914,7 @@ function renderReactions() {
         <th data-key="wt_flux">WT flux</th>
         <th data-key="fva_min" title="Flux range from FVA (objective not constrained). Fills in when the FVA background analysis has run.">FVA min</th>
         <th data-key="fva_max" title="Flux range from FVA (objective not constrained). Fills in when the FVA background analysis has run.">FVA max</th>
+        <th title="Database cross-references stored in the model (KEGG, MetaCyc, EC, ...)">Cross-references</th>
         <th data-key="balance" title="Mass/charge balance of the reaction">Balance</th>
       </tr></thead>
       <tbody id="rxnBody"></tbody>
@@ -862,12 +929,15 @@ function renderReactions() {
     const comp = $("rxnComp").value;
     const bal = $("rxnBalance").value;
     const fvaF = $("rxnFva").value;
+    const xF = $("rxnXref").value, dbF = $("rxnDb").value;
     const rows = filtered ? filtered : DATA.reactions.filter(r =>
-      searchMatches(q, r.id, `${r.id} ${r.metanetx_id || ""} ${r.name} ${r.equation || ""} ${r.subsystem} ${r.gene_reaction_rule}`) &&
+      searchMatches(q, r.id, `${r.id} ${r.metanetx_id || ""} ${r.name} ${r.equation || ""} ${r.subsystem} ${r.gene_reaction_rule} ${join(r.annotation)}`) &&
       (!type || r.type === type) && (!sub || r.subsystem === sub) &&
       (!mapped || (mapped === "mapped" ? !!r.metanetx_id : !r.metanetx_id)) &&
       (!gpr || (gpr === "has" ? !!(r.gene_reaction_rule || "").trim() : !(r.gene_reaction_rule || "").trim())) &&
       (!comp || (r.compartments || []).includes(comp)) &&
+      (!xF || (xF === "has" ? (r.annotation || []).length > 0 : !(r.annotation || []).length)) &&
+      (!dbF || (r.annotation || []).some(a => String(a).startsWith(dbF + ":"))) &&
       (!bal || (r.balance || "n/a") === bal) &&
       (!fvaF || (fvaF === "blocked" ? r.fva_blocked === true
         : fvaF === "free" ? r.fva_blocked === false
@@ -898,11 +968,12 @@ function renderReactions() {
       <td class="num">${fmt(r.wt_flux)}</td>
       <td class="num">${r.fva_min === undefined ? "—" : fmt(r.fva_min)}</td>
       <td class="num">${r.fva_max === undefined ? "—" : fmt(r.fva_max)}</td>
+      <td class="xref-col">${xrefCell(r.annotation)}</td>
       <td>${balanceBadge(r)}</td>
     </tr>`).join("");
     $("rxnBody").querySelectorAll(".bal-link").forEach(a => a.addEventListener("click", () => openBalanceDiagnostics(a.dataset.rxn)));
   };
-  ["rxnSearch","rxnType","rxnSubsystem","rxnMapped","rxnGpr","rxnComp","rxnBalance","rxnFva"].forEach(id => $(id).addEventListener("input", () => redraw()));
+  ["rxnSearch","rxnType","rxnSubsystem","rxnMapped","rxnGpr","rxnComp","rxnBalance","rxnFva","rxnXref","rxnDb"].forEach(id => $(id).addEventListener("input", () => redraw()));
   redraw();
   setTimeout(() => makeSortable("rxnTable", DATA.reactions, redraw), 0);
   attachTableTools("rxnTable", $("reactions").querySelector(".toolbar"), REACTION_TABLE_COLUMNS, () => rxnCurrentRows, "reactions");
@@ -920,6 +991,7 @@ const METABOLITE_TABLE_COLUMNS = [
   { key: "consumed_count", label: "# Consumed in" },
   { key: "reversible_count", label: "# Reversible" },
   { key: "dead_end", label: "Dead end", value: m => m.dead_end || "" },
+  { key: "annotation", label: "Cross-references", value: m => join(m.annotation) },
   { key: "reactions", label: "Reactions", value: m => (m.reactions || []).join("; ") },
 ];
 
@@ -936,6 +1008,10 @@ function renderMetabolites() {
         <option value="mapped">MetaNetX: mapped only</option>
         <option value="unmapped">MetaNetX: unmapped only</option>
       </select>
+      <select id="metFormula"><option value="">Formula: any</option><option value="has">With formula</option><option value="none">Without formula</option></select>
+      <select id="metCharge"><option value="">Charge: any</option><option value="has">With charge</option><option value="none">Without charge</option></select>
+      <select id="metXref"><option value="">Cross-refs: any</option><option value="has">With cross-references</option><option value="none">Without cross-references</option></select>
+      <select id="metDb" title="Only metabolites that carry an identifier from this database"><option value="">Database: any</option>${(typeof xrefDatabases === "function" ? xrefDatabases(DATA.metabolites) : []).map(([d, n]) => `<option value="${escapeHtml(d)}">${escapeHtml(d)} (${n})</option>`).join("")}</select>
       <select id="metDead" title="Needs the dead-end background analysis">
         <option value="">Dead ends: all</option>
         <option value="yes">Dead ends only</option>
@@ -956,6 +1032,7 @@ function renderMetabolites() {
         <th data-key="consumed_count"># Consumed in</th>
         <th data-key="reversible_count"># Reversible</th>
         <th data-key="dead_end" title="Dead-end class from GapFind. Fills in when the dead-end background analysis has run.">Dead end</th>
+        <th title="Database cross-references stored in the model (ChEBI, KEGG, InChI, ...)">Cross-references</th>
         <th>Reactions</th>
       </tr></thead>
       <tbody id="metBody"></tbody>
@@ -966,10 +1043,16 @@ function renderMetabolites() {
     const comp = $("metComp").value;
     const mapped = $("metMapped").value;
     const deadF = $("metDead").value;
+    const fF = $("metFormula").value, cF = $("metCharge").value, xF = $("metXref").value, dbF = $("metDb").value;
+    const hasF = m => !!String(m.formula || "").trim(), hasC = m => m.charge !== null && m.charge !== undefined && m.charge !== "";
     const rows = filtered ? filtered : DATA.metabolites.filter(m =>
       (!deadF || (deadF === "yes" ? !!m.dead_end : m.dead_end === null)) &&
-      searchMatches(q, m.id, `${m.id} ${m.metanetx_id || ""} ${m.name} ${m.formula}`) &&
+      searchMatches(q, m.id, `${m.id} ${m.metanetx_id || ""} ${m.name} ${m.formula} ${join(m.annotation)}`) &&
       (!comp || m.compartment === comp) &&
+      (!fF || (fF === "has" ? hasF(m) : !hasF(m))) &&
+      (!cF || (cF === "has" ? hasC(m) : !hasC(m))) &&
+      (!xF || (xF === "has" ? (m.annotation || []).length > 0 : !(m.annotation || []).length)) &&
+      (!dbF || (m.annotation || []).some(a => String(a).startsWith(dbF + ":"))) &&
       (!mapped || (mapped === "mapped" ? !!m.metanetx_id : !m.metanetx_id))
     );
     metCurrentRows = rows;
@@ -985,10 +1068,11 @@ function renderMetabolites() {
       <td class="num">${m.consumed_count ?? 0}</td>
       <td class="num">${m.reversible_count ?? 0}</td>
       <td>${m.dead_end ? `<span class="badge bad">${escapeHtml(m.dead_end)}</span>` : m.dead_end === null ? "—" : ""}</td>
+      <td class="xref-col">${xrefCell(m.annotation)}</td>
       <td>${metReactionLinks(m)}</td>
     </tr>`).join("");
   };
-  ["metSearch","metComp","metMapped","metDead"].forEach(id => $(id).addEventListener("input", () => redraw()));
+  ["metSearch","metComp","metMapped","metDead","metFormula","metCharge","metXref","metDb"].forEach(id => $(id).addEventListener("input", () => redraw()));
   redraw();
   setTimeout(() => makeSortable("metTable", DATA.metabolites, redraw), 0);
   attachTableTools("metTable", $("metabolites").querySelector(".toolbar"), METABOLITE_TABLE_COLUMNS, () => metCurrentRows, "metabolites");
@@ -1594,7 +1678,8 @@ function renderNetworkGaps() {
     <div id="gapsStatus" class="debug-status"></div>
     ${progressBarHtml("gapsProgress")}
     <div id="gapsResults"></div>
-
+  `;
+  $("thermo").innerHTML = `
     <h2>Thermodynamic consistency &amp; loop audit (ThermOptCC)</h2>
     <div class="note">
       A reaction can pass stoichiometric consistency (<code>spectra_cc</code>) solely because it participates in, or is
@@ -1615,7 +1700,8 @@ function renderNetworkGaps() {
     <div id="thermoptStatus" class="debug-status"></div>
     ${progressBarHtml("thermoptProgress")}
     <div id="thermoptResults"></div>
-
+  `;
+  $("dsaudit").innerHTML = `
     <h2>Demand &amp; sink audit</h2>
     <div class="note">
       Every demand and sink reaction (single-metabolite boundary reactions used for things like forced
@@ -1660,6 +1746,7 @@ async function runNetworkGaps() {
   $("gapsCount").textContent = "";
   $("gapsResults").innerHTML = `
     <h3>Dead-end metabolites</h3><div id="gapsDeadChips"></div><div id="gapsDeadendWrap"></div>
+    <div id="gapsWhy"></div>
     <h3>Blocked reactions</h3><div id="gapsBlockedChips"></div><div id="gapsBlockedWrap"></div>`;
   try {
     $("gapsStatus").textContent = "Step 1 of 2: finding dead-end metabolites (GapFind)…";
@@ -1723,6 +1810,7 @@ function renderBlockedReactionsTable(rows) {
         <th data-key="gene_reaction_rule">GPR</th>
         <th data-key="class_label">Class</th>
         <th>Linked dead-end metabolites</th>
+        <th>Explain</th>
       </tr></thead>
       <tbody>${rows.map(r => `<tr class="${r.metanetx_id ? "" : "row-unmapped"}">
         <td><strong>${entityLink("rxn", r.id)}</strong></td>
@@ -1736,6 +1824,7 @@ function renderBlockedReactionsTable(rows) {
         <td class="wrap">${gprHtml(r.gene_reaction_rule)}</td>
         <td>${gapClassBadge(r.class, r.class_label)}</td>
         <td class="wrap">${entityLinkList("met", r.dead_end_metabolites)}</td>
+        <td><button type="button" class="secondary why-btn" data-why="${escapeHtml(r.id)}">Why?</button></td>
       </tr>`).join("")}</tbody>
     </table></div>
   `;
@@ -1763,7 +1852,7 @@ function renderDeadEndTable(rows) {
       <tbody>${rows.map(r => `<tr>
         <td><strong>${entityLink("met", r.id)}</strong></td>
         <td>${escapeHtml(r.metanetx_id || "—")}</td>
-        <td>${escapeHtml(r.name || "—")}</td>
+        <td class="cell-name" title="${escapeHtml(r.name || "")}">${escapeHtml(r.name || "—")}</td>
         <td>${compartmentBadges([r.compartment])}</td>
         <td>${r.classes.map(c => gapClassBadge(c, gapsDeadData.class_labels[c])).join(" ")}</td>
         <td class="wrap">${entityLinkList("rxn", r.reactions)}</td>
@@ -2226,7 +2315,7 @@ function reportDocumentHtml(title, bodyHtml) {
 <button class="report-toggle" type="button" onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';this.textContent=r.dataset.theme==='dark'?'Light theme':'Dark theme'">Dark theme</button>
 <div class="report-wrap">
 ${bodyHtml}
-<div class="report-footer">Generated by the Genome-scale Model Inspector — ${escapeHtml(new Date().toLocaleString())}</div>
+<div class="report-footer">Generated by the Genome-Scale Metabolic Model Inspector — ${escapeHtml(new Date().toLocaleString())}</div>
 </div>
 </body>
 </html>`;
@@ -2240,7 +2329,7 @@ function reportCoverHtml(title, modelLabel, statPairs, extraMeta) {
   if (extraMeta) meta.push(extraMeta);
   return `
     <div class="report-cover">
-      <div class="report-cover-kicker">Genome-scale Model Inspector</div>
+      <div class="report-cover-kicker">Genome-Scale Metabolic Model Inspector</div>
       <h1>${escapeHtml(title)}</h1>
       <div class="report-cover-meta">${meta.join(" &nbsp;·&nbsp; ")}</div>
       ${statPairs && statPairs.length ? `<div class="report-stats">${statPairs.map(([l, v]) =>
@@ -3236,7 +3325,7 @@ function memotePct(x) { return x == null ? "—" : Math.round(x * 100) + "%"; }
 function memoteTargetTab(name) {
   if (/biomass|ngam|gam_/.test(name)) return ["objective", "Objective"];
   if (/annotation|sbo|namespace|gene_product/.test(name)) return ["annotation", "Annotation"];
-  if (/blocked|orphan|deadend|disconnected|not_produced|not_consumed|cycle/.test(name)) return ["gaps", "Network Gaps & Audits"];
+  if (/blocked|orphan|deadend|disconnected|not_produced|not_consumed|cycle/.test(name)) return ["gaps", "Network Gaps"];
   if (/metabolite|formula|charge_presence/.test(name) && !/reaction/.test(name)) return ["metabolites", "Metabolites"];
   if (/reaction|gpr|transport|unbounded|stoich|mass_balance|charge_balance|protein_complex|oxygen/.test(name)) return ["reactions", "Reactions"];
   return null;

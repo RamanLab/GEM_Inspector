@@ -49,6 +49,8 @@ nav:
   - Methods:
       - Network gaps: methods/network-gaps.md
       - Pathway tracing: methods/tracing.md
+      - Growth conditions, cycles and checks: methods/growth-and-cycles.md
+      - Model comparison: methods/model-comparison.md
       - Other analyses: methods/other-analyses.md
   - Implementation:
       - Architecture: implementation/architecture.md

@@ -67,7 +67,7 @@ function renderGenes() {
       <td class="num">${g.active_count}</td>
       <td>${cell(g.subsystems)}</td>
       <td>${g.functional ? "Yes" : "No"}</td>
-      <td>${cell(g.annotation)}</td>
+      <td class="xref-col">${typeof xrefChips === "function" ? xrefChips(g.annotation, 4) : cell(g.annotation)}</td>
     </tr>`).join("");
   };
   ["geneSearch", "geneFilter"].forEach(id => $(id).addEventListener("input", () => redraw()));

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from flask import Blueprint, Response, jsonify, request
 
+from annotation.coverage import compute_annotation_coverage
 from annotation.mapping_export import mapping_files, mapping_zip
 from annotation.metanetx_translation import TARGETS, translate_via_metanetx
 from annotation.naming import TRIVIAL_METABOLITES
@@ -160,3 +161,17 @@ def api_id_mappings(model_id):
     except Exception as exc:
         return jsonify({"error": f"Could not build the mapping table: {exc}"}), 500
     return Response(body, mimetype=mime, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@annotation_bp.post("/api/annotation-coverage")
+def api_annotation_coverage():
+    """Per-database annotation coverage of metabolites, reactions and genes, from the model's own annotation field."""
+    model_id = (request.json or {}).get("model_id")
+    if not model_id or model_id not in MODEL_CACHE:
+        return jsonify({"error": "Model not found or expired. Please re-run the initial analysis."}), 404
+    touch_model_cache(model_id)
+    try:
+        return jsonify({"status": "success", **compute_annotation_coverage(MODEL_CACHE[model_id][0])})
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 500
+

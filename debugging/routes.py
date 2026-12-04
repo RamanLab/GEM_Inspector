@@ -24,6 +24,7 @@ from debugging.compare_export import build_html, build_xlsx
 from debugging.exchange_map import build_exchange_map
 from debugging.model_compare import compare_models
 from debugging.explore import expand, test_metabolites
+from debugging.subsystem_view import build_group_graph, group_detail
 from debugging.trace_map import trace_map
 from debugging.tracing import apply_knockouts, debug_exchange_to_biomass, resolve_knockout_targets
 
@@ -289,3 +290,52 @@ def api_compare_models_report(model_id):
 
     name = f"model_comparison.{ext}"
     return Response(body, mimetype=mime, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+def _subsystem_request():
+    """(model, wt, params, None) for a subsystem-view request, or (None, None, None, error response)."""
+    data = request.json or {}
+    model_id = data.get("model_id")
+    if not model_id or model_id not in MODEL_CACHE:
+        return None, None, None, (jsonify({"error": "Model not found or expired. Please re-run the initial analysis."}), 404)
+    touch_model_cache(model_id)
+    model = MODEL_CACHE[model_id][0]
+    params = {
+        "group_by": "compartment" if data.get("group_by") == "compartment" else "subsystem",
+        "active_only": bool(data.get("active_only", False)),
+        "compartment": data.get("compartment") or None,
+        "hide_trivial": bool(data.get("exclude_trivial_metabolites", True)),
+        "trivial_ids": currency_bases(data.get("currency_metabolites")),
+    }
+    return model, solve_wt(model), params, None
+
+
+@debugging_bp.post("/api/subsystem-graph")
+def api_subsystem_graph():
+    """Pathway Tracer > Subsystem view: subsystems (or compartments) as nodes, joined by shared metabolites
+    (or by transport), with how much of each carries flux under the current diet."""
+    model, wt, params, error = _subsystem_request()
+    if error:
+        return error
+    try:
+        min_shared = _bounded_int((request.json or {}).get("min_shared"), 1, 1, 50)
+        focus = (request.json or {}).get("focus") or None
+        return jsonify({"status": "success", **build_group_graph(model, wt, min_shared=min_shared, focus=focus, **params)})
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 500
+
+
+@debugging_bp.post("/api/subsystem-detail")
+def api_subsystem_detail():
+    """The reactions of one subsystem (or compartment) with their flux, plus a graph of them for drawing."""
+    model, wt, params, error = _subsystem_request()
+    if error:
+        return error
+    group = (request.json or {}).get("group")
+    if not group:
+        return jsonify({"error": "Choose a subsystem."}), 400
+    try:
+        return jsonify({"status": "success", **group_detail(model, wt, group=group, **params)})
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 500
+

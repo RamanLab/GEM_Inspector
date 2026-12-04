@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Genome-scale Model Inspector</title>
+  <title>Genome-Scale Metabolic Model Inspector</title>
   <link rel="stylesheet" href="/static/app.css?v={{ v }}">
 </head>
 <body>
 <header class="topbar">
   <div>
-    <h1><a href="#" id="homeLink">Genome-scale Model Inspector</a></h1>
+    <h1><a href="#" id="homeLink">Genome-Scale Metabolic Model Inspector</a></h1>
     <p>A platform for the quality assessment, diagnosis, comparison and annotation of COBRA genome-scale metabolic models.</p>
   </div>
 </header>
@@ -178,23 +178,43 @@
       <button class="tab" data-tab="uptake">Uptake &amp; secretion</button>
       <button class="tab" data-tab="memote">MEMOTE</button>
     </nav>
-    <nav class="subnav hidden" data-module="diagnostics">
+    <nav class="subnav groupnav hidden" data-module="diagnostics">
+      <button class="grpbtn active" data-module="diagnostics" data-group="growth">Growth &amp; medium</button>
+      <button class="grpbtn" data-module="diagnostics" data-group="network">Network integrity</button>
+      <button class="grpbtn" data-module="diagnostics" data-group="repro">Reproducibility</button>
+    </nav>
+    <nav class="subnav hidden" data-module="diagnostics" data-group="growth">
+      <button class="tab" data-tab="precursors">Biomass Precursors</button>
       <button class="tab" data-tab="minmed">Minimal Medium</button>
       <button class="tab" data-tab="exchanges">Exchange essentiality</button>
-      <button class="tab" data-tab="gaps">Network Gaps &amp; Audits</button>
+      <button class="tab" data-tab="cnscreen">Growth conditions</button>
+    </nav>
+    <nav class="subnav hidden" data-module="diagnostics" data-group="network">
+      <button class="tab" data-tab="gaps">Network Gaps</button>
       <button class="tab" data-tab="balance">Reaction Balance</button>
-      <button class="tab" data-tab="precursors">Biomass Precursors</button>
+      <button class="tab" data-tab="energy">Energy cycles</button>
+      <button class="tab" data-tab="thermo">Thermodynamics &amp; loops</button>
+      <button class="tab" data-tab="dsaudit">Demand &amp; sink audit</button>
+      <button class="tab" data-tab="checks">Model checks</button>
+    </nav>
+    <nav class="subnav hidden" data-module="diagnostics" data-group="repro">
       <button class="tab" data-tab="frog">FROG Report</button>
     </nav>
     <nav class="subnav hidden" data-module="debugging">
-      <button class="tab" data-tab="debug" id="debugTab">Exchange Debugging</button>
       <button class="tab" data-tab="tracer">Pathway Tracer</button>
+      <button class="tab" data-tab="debug" id="debugTab">Exchange Debugging</button>
       <button class="tab" data-tab="compare">Compare Models</button>
     </nav>
-    <nav class="subnav hidden" data-module="annotation">
+    <nav class="subnav groupnav hidden" data-module="annotation">
+      <button class="grpbtn active" data-module="annotation" data-group="ids">Identifiers</button>
+      <button class="grpbtn" data-module="annotation" data-group="translate">Translation</button>
+    </nav>
+    <nav class="subnav hidden" data-module="annotation" data-group="ids">
       <button class="tab" data-tab="annotation">ID namespaces &amp; annotation</button>
-      <button class="tab" data-tab="translate">SEED &rarr; VMH translation</button>
+    </nav>
+    <nav class="subnav hidden" data-module="annotation" data-group="translate">
       <button class="tab" data-tab="mnxtranslate">Translate via MetaNetX</button>
+      <button class="tab" data-tab="translate">SEED &rarr; VMH translation</button>
     </nav>
 
     <section id="overview" class="panel active"></section>
@@ -209,6 +229,11 @@
     <section id="debug" class="panel"></section>
     <section id="tracer" class="panel"></section>
     <section id="gaps" class="panel"></section>
+    <section id="thermo" class="panel"></section>
+    <section id="dsaudit" class="panel"></section>
+    <section id="cnscreen" class="panel"></section>
+    <section id="energy" class="panel"></section>
+    <section id="checks" class="panel"></section>
     <section id="frog" class="panel"></section>
     <section id="balance" class="panel"></section>
     <section id="precursors" class="panel"></section>
@@ -291,6 +316,8 @@ EX_h_e,-1000,1000</pre>
 <script src="/static/genes.js?v={{ v }}"></script>
 <script src="/static/entity_links.js?v={{ v }}"></script>
 <script src="/static/gap_classes.js?v={{ v }}"></script>
+<script src="/static/xref.js?v={{ v }}"></script>
+<script src="/static/diag_extras.js?v={{ v }}"></script>
 <script src="/static/report_charts.js?v={{ v }}"></script>
 <script src="/static/report_thresholds.js?v={{ v }}"></script>
 <script src="/static/list_export.js?v={{ v }}"></script>
@@ -301,6 +328,7 @@ EX_h_e,-1000,1000</pre>
 <script src="/static/exchange_map.js?v={{ v }}"></script>
 <script src="/static/explorer.js?v={{ v }}"></script>
 <script src="/static/tracer_map.js?v={{ v }}"></script>
+<script src="/static/subsystem_view.js?v={{ v }}"></script>
 <script src="/static/compare.js?v={{ v }}"></script>
 <script src="/static/translate.js?v={{ v }}"></script>
 <script src="/static/metanetx_translate.js?v={{ v }}"></script>

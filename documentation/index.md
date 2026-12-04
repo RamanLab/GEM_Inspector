@@ -6,6 +6,8 @@ Curating a GEM rarely fails at a single point. Dead-end metabolites, blocked rea
 
 ![Landing page of GEM Inspector](assets/home.png)
 
+The screenshots in this documentation were taken from the running application on the *E. coli* model iJO1366 (Orth et al., 2011).
+
 ## At a glance
 
 Every entry below links to the section that describes it in detail.
@@ -22,10 +24,10 @@ Every entry below links to the section that describes it in detail.
 
 | Module | Capabilities |
 |---|---|
-| [Overview](guide/overview.md) | Model statistics, metabolite, reaction and gene tables, objective, optional MEMOTE quality score, applied medium. |
-| [Diagnostics and comparative analyses](guide/diagnostics.md) | Minimal medium, exchange essentiality, [network gaps](methods/network-gaps.md) (GapFind dead ends and `spectra_cc` blocked reactions), reaction balance and audit, biomass precursors, FROG report. |
-| [Debugging toolkit](guide/debugging.md) | Exchange debugging, [pathway tracer](methods/tracing.md) with knockouts and compartment view, two-model comparison. |
-| [Annotation and translation](guide/annotation.md) | Namespace detection, MetaNetX-based translation, SEED to VMH conversion. |
+| [Overview](guide/overview.md) | Model statistics, metabolite, reaction and gene tables with coloured cross-reference chips and filters, objective, optional MEMOTE quality score, applied medium. |
+| [Diagnostics and comparative analyses](guide/diagnostics.md) | Grouped by question. Growth and medium: biomass precursors, minimal medium, exchange essentiality, [growth conditions](methods/growth-and-cycles.md#nutrient-source-screens) (C, N, P, S sources, carbon × nitrogen matrix, comparison with experiment). Network integrity: [network gaps](methods/network-gaps.md) with a *Why is it blocked?* explanation, reaction balance and audit, thermodynamic loops, [energy-generating cycles](methods/growth-and-cycles.md#energy-generating-cycles), demand and sink audit, model checks. Reproducibility: FROG report. |
+| [Debugging toolkit](guide/debugging.md) | [Pathway tracer](methods/tracing.md) (routes, explore, and a subsystem and compartment map with a subsystem filter), exchange debugging, [two-model comparison](methods/model-comparison.md) with paired differences, medium and growth. |
+| [Annotation and translation](guide/annotation.md) | ID-mapping download, annotation coverage per database, unmapped-identifier report, namespace detection, MetaNetX-based translation, SEED to VMH conversion. |
 | [Reports and exports](guide/reports.md) | Self-contained HTML reports, Excel workbooks, CSV exports, multi-model comparison. |
 
 ### How it works and where it stands

@@ -22,7 +22,7 @@ from annotation.namespace_mapping import (
 )
 from core.knockouts import reaction_knockout
 from core.memo import recall, store_value
-from core.shared import classify_reactions, clean, safe_float, subsystem_value, wt_solution as solve_wt
+from core.shared import annotation_items, classify_reactions, clean, safe_float, subsystem_value, wt_solution as solve_wt
 from diagnostics.balance import analyse_all_reactions, short_text as balance_short_text
 
 ESSENTIALITY_RULE = "Exchange reaction is essential when reaction KO gives growth < 5% of WT growth."
@@ -95,10 +95,6 @@ def gene_rows(model, fluxes):
             flux = safe_float(fluxes.get(r.id)) if hasattr(fluxes, "get") else None
             if flux is not None and abs(flux) > 1e-9:
                 active += 1
-        annotation = []
-        for key, value in sorted((gene.annotation or {}).items()):
-            for v in (value if isinstance(value, (list, tuple)) else [value]):
-                annotation.append(f"{key}:{v}")
         rows.append({
             "id": gene.id,
             "name": gene.name or "",
@@ -108,7 +104,7 @@ def gene_rows(model, fluxes):
             "lost_on_ko": lost,
             "active_count": active,
             "subsystems": sorted({subsystem_value(r) for r in rxns if subsystem_value(r)}),
-            "annotation": annotation,
+            "annotation": annotation_items(gene),
         })
     return rows
 
@@ -275,6 +271,7 @@ def quick_analyze(model):
             "wt_flux": flux,
             "gene_reaction_rule": getattr(rxn, "gene_reaction_rule", ""),
             "equation": rxn.build_reaction_string(),
+            "annotation": annotation_items(rxn),
         })
 
     # Metabolite table
@@ -293,6 +290,7 @@ def quick_analyze(model):
             "consumed_count": m_stats["consumed_count"],
             "reversible_count": m_stats["reversible_count"],
             "reactions": sorted(r.id for r in met.reactions),
+            "annotation": annotation_items(met),
         })
 
     return {

@@ -12,13 +12,13 @@
 
 | Module | Contents |
 |---|---|
-| [**Overview**](https://gem-inspector.readthedocs.io/en/latest/guide/overview/) | Model statistics, linked metabolite, reaction and gene tables, objective, applied medium, and [MEMOTE](https://memote.readthedocs.io) quality report and [more...](https://gem-inspector.readthedocs.io/en/latest/guide/overview/) |
-| [**Diagnostics**](https://gem-inspector.readthedocs.io/en/latest/guide/diagnostics/) | Minimal medium, exchange essentiality, network gaps, demand/sink audits, reaction balance with an audit, biomass precursor producibility, and a FROG-style reproducibility report and [more...](https://gem-inspector.readthedocs.io/en/latest/guide/diagnostics/) |
-| [**Debugging**](https://gem-inspector.readthedocs.io/en/latest/guide/debugging/) | Exchange debugging, an active-flux pathway tracer (editable cofactor list, compartment view, before/after knockout comparison) and pairwise model [comparison...](https://gem-inspector.readthedocs.io/en/latest/guide/debugging/) |
-| [**Annotation and translation**](https://gem-inspector.readthedocs.io/en/latest/guide/annotation/) | Identifier namespace detection, annotation coverage, SEED to VMH translation and translation through [MetaNetX...](https://gem-inspector.readthedocs.io/en/latest/guide/annotation/) |
-| [**Reports**](https://gem-inspector.readthedocs.io/en/latest/guide/reports/) | Self-contained HTML reports from any selection of analyses, CSV exports, and a side-by-side comparison of two to five models as HTML [and ...](https://gem-inspector.readthedocs.io/en/latest/guide/reports/) |
+| [**Overview**](https://gem-inspector.readthedocs.io/en/latest/guide/overview/) | Model statistics, linked metabolite, reaction and gene tables with coloured cross-reference chips and filters, objective, uptake and secretion, applied medium, and a [MEMOTE](https://memote.readthedocs.io) quality report turned into a to-do list that points to the tab that can fix each issue. [More...](https://gem-inspector.readthedocs.io/en/latest/guide/overview/) |
+| [**Diagnostics**](https://gem-inspector.readthedocs.io/en/latest/guide/diagnostics/) | Grouped by question. *Growth & medium*: biomass precursors, minimal medium, exchange essentiality, growth conditions (carbon, nitrogen, phosphorus and sulfur sources, a carbon × nitrogen matrix, comparison with experiment). *Network integrity*: network gaps (dead ends and SPECTRA blocked reactions, with a "Why is it blocked?" explanation), reaction balance with an audit, thermodynamically infeasible cycles (ThermOptCC), energy-generating cycles, demand/sink audits, structural model checks. *Reproducibility*: a FROG-style report. [More...](https://gem-inspector.readthedocs.io/en/latest/guide/diagnostics/) |
+| [**Debugging**](https://gem-inspector.readthedocs.io/en/latest/guide/debugging/) | An active-flux pathway tracer with an explore mode, a subsystem and compartment map (with a subsystem filter) and before/after knockout comparison; exchange debugging; and pairwise model comparison (paired differences in bounds, stoichiometry, GPR, formula and more, medium and growth) with an in-depth benchmark. [More...](https://gem-inspector.readthedocs.io/en/latest/guide/debugging/) |
+| [**Annotation and translation**](https://gem-inspector.readthedocs.io/en/latest/guide/annotation/) | ID-mapping download, annotation coverage per database, a report of identifiers that did not map to MetaNetX, identifier namespace detection, translation through MetaNetX and SEED to VMH translation. [More...](https://gem-inspector.readthedocs.io/en/latest/guide/annotation/) |
+| [**Reports**](https://gem-inspector.readthedocs.io/en/latest/guide/reports/) | Self-contained HTML reports from any selection of analyses, CSV exports, and a side-by-side comparison of two to five models as HTML and Excel; a separate benchmark page compares two to six models in depth. [More...](https://gem-inspector.readthedocs.io/en/latest/guide/reports/) |
 
-Supported model formats: SBML (also compressed), JSON, YAML and MATLAB. See the [user guide]([https://gem-inspector.readthedocs.io/en/latest/]) for details of each analysis.
+Supported model formats: SBML (also compressed), JSON, YAML and MATLAB. See the [user guide](https://gem-inspector.readthedocs.io/en/latest/) for details of each analysis.
 
 ## Quick start
 
@@ -32,7 +32,7 @@ chmod +x run.sh && ./run.sh
 run.bat
 ```
 
-The launcher creates a virtual environment, installs [`requirements.txt`](requirements.txt) and starts the application at <http://127.0.0.1:5000>.
+The launcher creates a virtual environment, installs [`requirements.txt`](requirements.txt) (which pulls the development COBRApy that provides the SPECTRA consistency check; it needs git, and the launcher falls back to [`requirements-base.txt`](requirements-base.txt) with a slower FVA-based blocked-reaction search if that fails) and starts the application at <http://127.0.0.1:5000>.
 
 ### Solvers and cores
 
@@ -42,7 +42,7 @@ GLPK is installed by default. Gurobi or CPLEX (licence required) and HiGHS are d
 python app.py --solver gurobi --threads 8 --processes 4
 ```
 
-The same settings are available as the environment variables `GEM_SOLVER`, `GEM_THREADS` and `GEM_PROCESSES`. See [Solvers and computing resources]([https://gem-inspector.readthedocs.io/en/latest/getting-started/solvers/]/getting-started/solvers/) for the options and for CPU and memory guidance.
+The same settings are available as the environment variables `GEM_SOLVER`, `GEM_THREADS` and `GEM_PROCESSES`. See [Solvers and computing resources](https://gem-inspector.readthedocs.io/en/latest/getting-started/solvers/) for the options and for CPU and memory guidance.
 
 ### Docker
 
@@ -51,7 +51,7 @@ docker build -t gem-inspector .
 docker run -p 8080:8080 gem-inspector
 ```
 
-The image runs gunicorn with a single worker (loaded models are cached in memory) and sets `GEM_HOSTED=1`, which disables saving reports to a server path. The application has no authentication; put it behind an authenticating proxy before exposing it. See [Running and deploying]([https://gem-inspector.readthedocs.io/en/latest/getting-started/running/).
+The image runs gunicorn with a single worker (loaded models are cached in memory) and sets `GEM_HOSTED=1`, which disables saving reports to a server path. The application has no authentication; put it behind an authenticating proxy before exposing it. See [Running and deploying](https://gem-inspector.readthedocs.io/en/latest/getting-started/running/).
 
 
 ## Citation

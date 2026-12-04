@@ -7,9 +7,9 @@ GEM Inspector follows a lightweight client-server architecture built around Flas
 | Package | Responsibility |
 |---|---|
 | `overview/` | Upload and model loading, summary statistics, tables, objective, exchange essentiality, and the MEMOTE job manager and worker. |
-| `diagnostics/` | Minimal medium, GapFind and blocked reactions, demand and sink audit, balance and audit, biomass precursors, FROG, diet application, solver utilities. |
-| `debugging/` | Active-flux tracing (shared by exchange debugging and the tracer), knockout comparison, two-model comparison and its exports. |
-| `annotation/` | Namespace detection, MetaNetX cross-referencing and translation, SEED to VMH conversion, display names and the currency list. |
+| `diagnostics/` | Minimal medium, GapFind and blocked reactions, demand and sink audit, balance and audit, biomass precursors, FROG, diet application, solver utilities; `model_checks.py` (energy cycles, nutrient-source screens and matrix, structural checks) and `why_blocked.py` (explanation of a blocked reaction). |
+| `debugging/` | Active-flux tracing (shared by exchange debugging and the tracer), knockout comparison, `subsystem_view.py` (the subsystem and compartment map), two-model comparison (`model_compare.py`) and its exports (`compare_export.py`). |
+| `annotation/` | Namespace detection, MetaNetX cross-referencing and translation, SEED to VMH conversion, display names and the currency list, and `coverage.py` (annotation coverage per database). |
 | `comparative/` | Multi-model statistics, automatic findings, charts, and HTML and Excel exports. |
 | `core/` | Shared state: the model cache, the per-model memo, the shared knockout routine, solver configuration, report saving. |
 | `static/`, `templates/` | The single-page front end, with Cytoscape.js vendored locally. |
@@ -46,7 +46,7 @@ Two analyses run in child processes. The GapFind linear programs run in two proc
 
 ## Front end
 
-The interface is a set of vanilla JavaScript modules that share a small set of helpers for sortable tables, CSV export, progress bars and entity hyperlinks. The network views use Cytoscape.js (Franz et al., 2016). Compartment lanes are an HTML overlay positioned from the Cytoscape pan and zoom state. Browser storage is used only for convenience values such as the edited currency list; nothing the user computes is stored in the browser.
+The interface is a set of vanilla JavaScript modules that share a small set of helpers for sortable tables, CSV export, progress bars and entity hyperlinks. Navigation has two levels: a module row, and for modules with several families of analyses a row of group buttons above the tabs of the active group (`showModule(module, group)`; the last tab used in each group is remembered). `xref.js` draws the cross-reference chips used by every table, `diag_extras.js` holds the growth-conditions, energy-cycle, model-check, annotation-coverage and *Why is it blocked?* views, `subsystem_view.js` the subsystem map of the pathway tracer, and `compare.js` the model comparison. The network views use Cytoscape.js (Franz et al., 2016). Compartment lanes are an HTML overlay positioned from the Cytoscape pan and zoom state. Browser storage is used only for convenience values such as the edited currency list; nothing the user computes is stored in the browser.
 
 ## Extending the tool
 

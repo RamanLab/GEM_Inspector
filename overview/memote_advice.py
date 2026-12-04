@@ -7,7 +7,7 @@ Each entry: (what it means, what to do, tab key, tab label).
 """
 
 _ANN = ("annotation", "ID namespaces & annotation")
-_GAPS = ("gaps", "Network Gaps & Audits")
+_GAPS = ("gaps", "Network Gaps")
 _RXN = ("reactions", "Reactions")
 _MET = ("metabolites", "Metabolites")
 _OBJ = ("objective", "Objective")
@@ -47,13 +47,13 @@ GUIDE = {
     "test_find_stoichiometrically_balanced_cycles": ("Loops of reactions that can carry flux without any nutrient, which can give impossible energy or growth.",
         "Look for the reactions in the Reactions table and fix their reversibility or bounds.", _RXN),
     "test_find_metabolites_not_produced_with_open_bounds": ("Some metabolites can never be produced even with all nutrients available.",
-        "Open Network Gaps & Audits: dead ends and blocked reactions show where a reaction or transporter is missing.", _GAPS),
-    "test_find_metabolites_not_consumed_with_open_bounds": ("Some metabolites can never be consumed.", "Open Network Gaps & Audits to see the dead ends.", _GAPS),
+        "Open Network Gaps: dead ends and blocked reactions show where a reaction or transporter is missing.", _GAPS),
+    "test_find_metabolites_not_consumed_with_open_bounds": ("Some metabolites can never be consumed.", "Open Network Gaps to see the dead ends.", _GAPS),
     "test_find_deadends": ("Dead-end metabolites are produced but never consumed (or the reverse), which blocks the reactions around them.",
-        "Open Network Gaps & Audits and work through the dead ends.", _GAPS),
+        "Open Network Gaps and work through the dead ends.", _GAPS),
     "test_find_orphans": ("Metabolites that take part in no reaction.", "Delete them, or add the reactions they belong to.", _MET),
-    "test_find_disconnected": ("Metabolites cut off from the rest of the network.", "Open Network Gaps & Audits.", _GAPS),
-    "test_blocked_reactions": ("Reactions that can never carry flux.", "Run FVA (Reactions table) and open Network Gaps & Audits for the blocked list.", _GAPS),
+    "test_find_disconnected": ("Metabolites cut off from the rest of the network.", "Open Network Gaps.", _GAPS),
+    "test_blocked_reactions": ("Reactions that can never carry flux.", "Run FVA (Reactions table) and open Network Gaps for the blocked list.", _GAPS),
     "test_find_reactions_unbounded_flux_default_condition": ("Some reactions have no upper limit and can carry unlimited flux.",
         "Filter the Reactions table by bounds and cap them to a realistic value.", _RXN),
     "test_reaction_mass_balance": ("Reactions whose atoms do not balance.", "Open Reaction Balance to see them and fix the stoichiometry or formulas.", _BAL),

@@ -12,6 +12,8 @@ from diagnostics.biomass_precursors import compute_biomass_precursor_report
 from diagnostics.demand_sink import compute_demand_sink_audit
 from diagnostics.frog import stream_frog_report
 from diagnostics.minimal_medium import compute_minimal_medium_report
+from diagnostics.model_checks import compute_energy_cycles, compute_model_checks, compute_source_matrix, compute_source_screen
+from diagnostics.why_blocked import explain_blocked
 from diagnostics.network_gaps import compute_blocked_report, compute_dead_end_report, compute_network_gaps_report
 from diagnostics.thermopt_cc import compute_thermopt_report
 
@@ -248,3 +250,54 @@ def api_balance_audit_report(model_id):
     return Response(build_audit_xlsx(report),
                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": 'attachment; filename="unbalanced_reaction_audit.xlsx"'})
+
+
+@diagnostics_bp.post("/api/energy-cycles")
+def api_energy_cycles():
+    """Energy-generating cycle test (all exchanges closed; works on a copy of the model)."""
+    model, error = _cached_model(request.json)
+    return error or _report_response(lambda: compute_energy_cycles(model))
+
+
+@diagnostics_bp.post("/api/source-screen")
+def api_source_screen():
+    """Growth on each carbon (element "C") or nitrogen ("N") source taken alone, rest of the medium unchanged."""
+    data = request.json or {}
+    model, error = _cached_model(data)
+    if error:
+        return error
+    try:
+        uptake = float(data.get("uptake", 10.0))
+    except (TypeError, ValueError):
+        uptake = 10.0
+    return _report_response(lambda: compute_source_screen(model, str(data.get("element", "C")).upper(), uptake))
+
+
+@diagnostics_bp.post("/api/source-matrix")
+def api_source_matrix():
+    """Growth for every carbon source x nitrogen source pair (a Biolog-style grid), other nutrients as in the medium."""
+    data = request.json or {}
+    model, error = _cached_model(data)
+    if error:
+        return error
+    try:
+        uptake = float(data.get("uptake", 10.0))
+    except (TypeError, ValueError):
+        uptake = 10.0
+    return _report_response(lambda: compute_source_matrix(model, uptake))
+
+
+@diagnostics_bp.post("/api/model-checks")
+def api_model_checks():
+    """Duplicate reactions, reactions without a gene rule, orphan metabolites, unused genes (no solver)."""
+    model, error = _cached_model(request.json)
+    return error or _report_response(lambda: compute_model_checks(model))
+
+
+@diagnostics_bp.post("/api/why-blocked")
+def api_why_blocked():
+    """Why one reaction is blocked: the metabolites around it that cannot be supplied or removed."""
+    data = request.json or {}
+    model, error = _cached_model(data)
+    return error or _report_response(lambda: explain_blocked(model, data.get("reaction_id", "")))
+

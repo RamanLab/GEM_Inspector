@@ -251,3 +251,15 @@ def find_biomass_reaction(model):
         if "biomass" in rxn.id.lower() or "biomass" in (rxn.name or "").lower():
             return rxn.id
     return None
+
+
+def annotation_items(entity):
+    """The database cross-references stored in the model for a metabolite, reaction or gene, as "db:id" strings
+    (for example "kegg.compound:C00031"). Includes the SBO term when the model has one."""
+    items = []
+    for key, value in sorted((getattr(entity, "annotation", None) or {}).items()):
+        for v in (value if isinstance(value, (list, tuple, set)) else [value]):
+            if v not in (None, ""):
+                items.append(f"{key}:{v}")
+    return items
+
