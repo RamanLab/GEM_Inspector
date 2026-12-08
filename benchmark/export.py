@@ -1,6 +1,7 @@
 """The benchmark as one Excel workbook: a sheet per section, plus the full match lists."""
 import io
 
+import core.xlsx_helpers  # noqa: F401  (installs the cell guard)
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter

@@ -7,6 +7,8 @@ compute_model_metrics() returns {"metrics": {...flat numbers/strings...},
 QCSections and isolated, so one that fails is noted and the rest still run.
 """
 import hashlib
+
+from cobra.util import linear_reaction_coefficients
 import math
 import re
 from collections import Counter
@@ -51,10 +53,13 @@ def _pct(part, whole):
 def _content_hash(model):
     """Hash of the reactions, their stoichiometry and bounds, to spot duplicate models."""
     digest = hashlib.md5()
+    objective = {r.id: c for r, c in linear_reaction_coefficients(model).items()}
     for rxn in sorted(model.reactions, key=lambda r: r.id):
-        digest.update(f"{rxn.id}|{rxn.lower_bound:g}|{rxn.upper_bound:g}|".encode())
+        digest.update(f"{rxn.id}|{rxn.lower_bound:g}|{rxn.upper_bound:g}|{objective.get(rxn.id, 0):g}|{rxn.gene_reaction_rule}|".encode())
         for met, coeff in sorted(rxn.metabolites.items(), key=lambda kv: kv[0].id):
             digest.update(f"{met.id}:{coeff:g};".encode())
+    for met in sorted(model.metabolites, key=lambda m: m.id):
+        digest.update(f"{met.id}|{met.formula or ''}|{met.charge}|".encode())
     return digest.hexdigest()
 
 
@@ -82,7 +87,9 @@ def _basic(model, source_name, metrics, details):
         metrics[f"{prefix}_namespace"], metrics[f"{prefix}_namespace_pct"], metrics[f"{prefix}_unmapped"] = label, pct, unmapped
     formulas = sum(not (m.formula or "").strip() for m in model.metabolites)
     metrics["no_formula_pct"] = _pct(formulas, n_mets)
-    metrics["charge_zero_pct"] = _pct(sum(not m.charge for m in model.metabolites), n_mets)
+    no_charge = sum(not m.charge for m in model.metabolites)
+    metrics["charge_zero_pct"] = _pct(no_charge, n_mets)
+    metrics["charge_all_zero"] = bool(n_mets) and no_charge == n_mets   # exact, not the rounded percentage
     metrics["group"] = ("single-compartment export" if metrics["compartments"] == 1
                         else metrics["met_namespace"].split(" (")[0])
 

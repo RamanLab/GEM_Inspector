@@ -74,6 +74,14 @@ def build_report(entries, settings=None, sections=None):
     """The full report structure for a list of {"metrics", "details"} entries."""
     settings = settings or QCSettings()
     sections = sections or QCSections()
+    # Two files with the same name apart from the extension (iML1515.xml, iML1515.json) must not share a key:
+    # findings, duplicates and charts are all keyed by it.
+    seen = Counter()
+    for entry in entries:
+        met = entry["metrics"]
+        seen[met["model_key"]] += 1
+        if seen[met["model_key"]] > 1:
+            met["model_key"] = f'{met["model_key"]} ({met.get("source_file") or seen[met["model_key"]]})'
     findings, observations, distinct_keys = panel_findings(entries, settings)
     labels = unique_labels(entries)
     for entry, label in zip(entries, labels):

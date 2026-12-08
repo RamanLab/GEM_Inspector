@@ -1,5 +1,6 @@
 """Small openpyxl helpers shared by the Excel report builders."""
 import io
+import re
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -40,7 +41,44 @@ def title_cell(ws, ref, text, size=14):
     ws[ref].font = Font(name=FONT, bold=True, size=size)
 
 
+_ILLEGAL_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+
+def sanitize_cell(value):
+    """Text that Excel would run as a formula (it starts with = + - @) gets a leading apostrophe-style guard, and
+    control characters that are illegal in XML are removed. Numbers and other types are left alone."""
+    if isinstance(value, str):
+        value = _ILLEGAL_XML.sub("", value)
+        if value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+            value = "'" + value
+    return value
+
+
+def _install_cell_guard():
+    """openpyxl raises IllegalCharacterError on control characters and treats any text that starts with "=" as a
+    formula. Every cell written anywhere in the application passes through Cell._bind_value, so the guard is put
+    there once rather than at each of the dozens of places that write cells."""
+    from openpyxl.cell import cell as _cell
+    if getattr(_cell.Cell, "_gi_guarded", False):
+        return
+    original = _cell.Cell._bind_value
+
+    def guarded(self, value):
+        return original(self, sanitize_cell(value))
+
+    _cell.Cell._bind_value = guarded
+    _cell.Cell._gi_guarded = True
+
+
+_install_cell_guard()
+
+
+def sanitize_workbook(wb):
+    return wb
+
+
 def workbook_bytes(wb):
+    sanitize_workbook(wb)
     buffer = io.BytesIO()
     wb.save(buffer)
     return buffer.getvalue()

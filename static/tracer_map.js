@@ -152,7 +152,7 @@ function renderTracerResult(d) {
   const notes = [];
   if (!d.paths.length) notes.push(`No ${d.mode === "all" ? "route allowed by the bounds" : "active-flux route"} from the start to the target
     ${d.mode === "active" ? "— try “All possible routes”, which also follows reactions with no flux" : "within the level limit — raise Max levels"}. The map shows the surrounding reactions.`);
-  if (ko && ko.error) notes.push(ko.error);
+  if (ko && ko.error) notes.push(escapeHtml(ko.error));
   if (koOk && ko.not_found.length) notes.push(`Not found: ${ko.not_found.map(escapeHtml).join(", ")}.`);
   $("trcResult").innerHTML = `
     <div class="debug-card">

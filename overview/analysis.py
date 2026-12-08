@@ -210,8 +210,8 @@ def quick_analyze(model):
                 "reaction": rxn.reaction,
                 "reaction_string_names": reaction_string_names,
                 "subsystem": subsystem_value(rxn),
-                "reactants": stoich_rows(rxn),
-                "products": stoich_rows(rxn),
+                "reactants": [r for r in stoich_rows(rxn) if r["side"] == "reactant"],
+                "products": [r for r in stoich_rows(rxn) if r["side"] == "product"],
             })
 
             for met, met_coeff in rxn.metabolites.items():
@@ -384,7 +384,8 @@ def analyze_model(model):
     essentiality = []
     for result in stream_ko_analysis(model, wt_growth, fluxes):
         try:
-            data = json.loads(result.strip())
+            text = result.strip()
+            data = json.loads(text[5:].strip() if text.startswith("data:") else text)
             if data.get("type") == "complete":
                 essentiality = data.get("exchanges", [])
         except Exception:

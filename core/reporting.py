@@ -24,6 +24,26 @@ from werkzeug.utils import secure_filename
 reporting_bp = Blueprint("reporting", __name__)
 
 
+_LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1"}
+
+
+@reporting_bp.before_request
+def block_cross_site():
+    """These two routes act on the machine the server runs on (a native dialog, a file write), so they only answer
+    the page served by this same server: a request from another site, or to a host name that is not local
+    (DNS rebinding), is refused."""
+    if os.environ.get("GEM_HOSTED") == "1":
+        return None
+    if request.headers.get("Sec-Fetch-Site") == "cross-site":
+        return jsonify({"error": "Cross-site request refused."}), 403
+    origin = request.headers.get("Origin")
+    if origin and origin.rstrip("/") != request.host_url.rstrip("/"):
+        return jsonify({"error": "Cross-origin request refused."}), 403
+    if request.host.rsplit(":", 1)[0] not in _LOCAL_HOSTS:
+        return jsonify({"error": "This route only answers requests to localhost."}), 403
+    return None
+
+
 @reporting_bp.before_request
 def block_when_hosted():
     """On a shared server (GEM_HOSTED=1) the browser and the server are different
@@ -85,7 +105,7 @@ def api_save_report():
     Only meaningful when the browser and this Flask process share a
     filesystem, i.e. the local-desktop-use pattern this app assumes; the
     frontend falls back to a plain browser download when no path is given."""
-    data = request.json
+    data = request.get_json(silent=True)
     if not data:
         return jsonify({"error": "No data provided"}), 400
 

@@ -31,7 +31,7 @@ EXPIRY_HOOKS.append(lambda model_id: MODEL_REPORTS.pop(model_id, None))
 
 def _options():
     """QC thresholds and the optional analyses chosen in the request form."""
-    form = request.form if request.form else (request.json or {})
+    form = request.form if request.form else (request.get_json(silent=True) or {})
     sections = {name: form.get(name) for name in QCSections().__dict__ if form.get(name) is not None}
     return QCSettings.from_dict(form), QCSections.from_dict(sections)
 
@@ -132,7 +132,7 @@ def api_multi_report(run_id):
 def api_model_report():
     """Statistics and findings for the loaded model (json: model_id and
     optional thresholds / sections); streams progress like /api/multi-analyze."""
-    data = request.json or {}
+    data = request.get_json(silent=True) or {}
     model_id = data.get("model_id")
     if not model_id or model_id not in MODEL_CACHE:
         return jsonify({"error": "Model not found or expired. Please re-run the initial analysis."}), 404

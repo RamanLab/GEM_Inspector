@@ -12,9 +12,9 @@ A metabolite is *not produced* if no flux distribution within the reaction bound
 
 Let $S$ be the stoichiometric matrix, $v$ the flux vector within bounds $\ell \le v \le u$, and $\varepsilon$ a small positive threshold (10⁻⁴ here). A metabolite $i$ is *produced* if some flux vector satisfying
 
-```latex
+$$
 \sum_j S_{kj} v_j \ge 0 \;\; \forall k, \qquad \ell \le v \le u
-```
+$$
 
 has a producing reaction entry with $\sum_{j \in P_i} S_{ij} v_j \ge \varepsilon$, where $P_i$ contains the reactions that can produce $i$ (a positive entry of an irreversible reaction, and every entry of a reversible one). Kumar, Dasika and Maranas express this as a single mixed-integer program with a binary variable per producing entry and a big-M constant. GEM Inspector solves the same definition exactly with linear programs instead, because the big-M formulation couples $\varepsilon$ to every reaction entry and its answer depends on the scale of fluxes and stoichiometric coefficients; on *E. coli* iJO1366 it reported about 115 consumption-side metabolites that an independent linear program shows to be consumable (see [Benchmarks](../benchmarks.md)).
 

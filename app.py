@@ -24,14 +24,14 @@ Run directly (`python app.py [--solver gurobi|cplex|glpk|scipy|auto]
 using `app:app` and the GEM_SOLVER / GEM_THREADS / GEM_PROCESSES environment
 variables (one worker: the model cache lives in process memory).
 """
-from flask import Flask
+from flask import Flask, request
 
 from annotation.routes import annotation_bp
 from benchmark.routes import benchmark_bp
 from comparative.routes import comparative_bp
 from core.reporting import reporting_bp
 from core import solver_config
-from core.shared import start_model_cache_cleanup
+from core.shared import install_model_serialisation, start_model_cache_cleanup
 from debugging.routes import debugging_bp
 from diagnostics.routes import diagnostics_bp
 from overview.routes import overview_bp
@@ -50,6 +50,18 @@ app.register_blueprint(benchmark_bp)
 app.register_blueprint(reporting_bp)
 
 start_model_cache_cleanup()
+install_model_serialisation(app)
+
+
+@app.after_request
+def _report_headers(response):
+    """Reports are generated HTML (MEMOTE's, the multi-model report). Opened inline they are sandboxed: scripts may
+    run, but without access to this application's origin."""
+    p = request.path
+    if (p.startswith("/api/memote/") and p.endswith("/report")) or p.startswith("/api/multi-report/"):
+        response.headers["Content-Security-Policy"] = "sandbox allow-scripts allow-popups allow-downloads"
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    return response
 
 if __name__ == "__main__":
     import argparse
@@ -70,4 +82,5 @@ if __name__ == "__main__":
     solver_config.configure(args.solver, args.threads, args.processes)
     if not os.environ.get("WERKZEUG_RUN_MAIN"):
         print("Inspector:", solver_config.describe())
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    # The Werkzeug debugger runs arbitrary code from the browser, so it is opt-in: set GEM_DEBUG=1 while developing.
+    app.run(host="127.0.0.1", port=5000, debug=os.environ.get("GEM_DEBUG") == "1")

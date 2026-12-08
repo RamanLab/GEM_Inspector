@@ -7,6 +7,27 @@ const $ = (id) => document.getElementById(id);
 // Sort state for tables
 let sortState = {};
 
+// Model-switch guard: requests started for one model are aborted when another
+// model is opened, so a late response can never paint over the new model.
+let MODEL_GEN = 0;
+const _modelAborts = new Set();
+const _origFetch = window.fetch.bind(window);
+window.fetch = function (input, init) {
+  init = init || {};
+  if (init.signal) return _origFetch(input, init);
+  const ctl = new AbortController();
+  _modelAborts.add(ctl);
+  init.signal = ctl.signal;
+  return _origFetch(input, init).finally(() => _modelAborts.delete(ctl));
+};
+window.addEventListener('unhandledrejection', (e) => { if (e.reason && e.reason.name === 'AbortError') e.preventDefault(); });
+function abortModelRequests() {
+  MODEL_GEN++;
+  _modelAborts.forEach((c) => { try { c.abort(); } catch (e) {} });
+  _modelAborts.clear();
+}
+
+
 const fileInput = $("modelFile");
 const analyzeBtn = $("analyzeBtn");
 const filename = $("filename");
@@ -113,6 +134,7 @@ function addDietFields(form) {
 // Show the result of a fresh analysis (a new upload, or the same model under another diet).
 function showAnalysis(quickData) {
     // Store quick results and model ID
+    abortModelRequests();
     const modelId = quickData.model_id;
     delete quickData.model_id;
     MODEL_ID = modelId;
@@ -515,7 +537,11 @@ function attachTableTools(tableId, toolbarEl, columns, getRows, exportBaseName, 
 }
 
 // Make table sortable by adding click handlers to headers
-function makeSortable(tableId, rows, renderFn) {
+// `rows` is sorted into a new array and handed to renderFn, which is right for a table that shows all its rows. For a
+// table with filters (opts.inPlace) the array behind it is sorted in place and renderFn() is called without rows, so
+// the table re-applies its own search and filters to the sorted data and an active filter is not lost by sorting; the
+// order is also kept when a filter is changed afterwards.
+function makeSortable(tableId, rows, renderFn, opts = {}) {
   const table = $(tableId);
   if (!table) return;
   
@@ -556,7 +582,8 @@ function makeSortable(tableId, rows, renderFn) {
         return isAsc ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
       });
       
-      renderFn(sorted);
+      if (opts.inPlace) { for (let i = 0; i < sorted.length; i++) rows[i] = sorted[i]; renderFn(); }
+      else renderFn(sorted);
     });
   });
 }
@@ -975,7 +1002,7 @@ function renderReactions() {
   };
   ["rxnSearch","rxnType","rxnSubsystem","rxnMapped","rxnGpr","rxnComp","rxnBalance","rxnFva","rxnXref","rxnDb"].forEach(id => $(id).addEventListener("input", () => redraw()));
   redraw();
-  setTimeout(() => makeSortable("rxnTable", DATA.reactions, redraw), 0);
+  setTimeout(() => makeSortable("rxnTable", DATA.reactions, redraw, { inPlace: true }), 0);
   attachTableTools("rxnTable", $("reactions").querySelector(".toolbar"), REACTION_TABLE_COLUMNS, () => rxnCurrentRows, "reactions");
 }
 
@@ -1074,7 +1101,7 @@ function renderMetabolites() {
   };
   ["metSearch","metComp","metMapped","metDead","metFormula","metCharge","metXref","metDb"].forEach(id => $(id).addEventListener("input", () => redraw()));
   redraw();
-  setTimeout(() => makeSortable("metTable", DATA.metabolites, redraw), 0);
+  setTimeout(() => makeSortable("metTable", DATA.metabolites, redraw, { inPlace: true }), 0);
   attachTableTools("metTable", $("metabolites").querySelector(".toolbar"), METABOLITE_TABLE_COLUMNS, () => metCurrentRows, "metabolites");
 }
 
@@ -1179,7 +1206,7 @@ function renderExchanges() {
   };
   ["exSearch","exEssential","exUptake"].forEach(id => $(id).addEventListener("input", () => redraw()));
   redraw();
-  setTimeout(() => makeSortable("exTable", exchanges, redraw), 0);
+  setTimeout(() => makeSortable("exTable", exchanges, redraw, { inPlace: true }), 0);
   attachRowTooltip("exBody", byId, buildExchangeTooltipHtml);
   attachTableTools("exTable", $("exchanges").querySelector(".toolbar"), EXCHANGE_TABLE_COLUMNS, () => exCurrentRows, "exchange_essentiality");
 }
@@ -1468,6 +1495,7 @@ function renderMinimalMedium() {
     <div class="toolbar">
       <label for="minmedCutoff">Growth cutoff (fraction of WT growth, 0–1)</label>
       <input id="minmedCutoff" type="number" min="0.01" max="1" step="0.01" value="1.0" style="width:5.5em;">
+      <label class="inline-check" title="Finds the fewest nutrients instead of the smallest total uptake. Needs a MILP-capable solver (HiGHS, Gurobi or CPLEX) and can be slow on large models."><input id="minmedFewest" type="checkbox"> minimise the <em>number</em> of nutrients (MILP)</label>
       <button id="minmedRunBtn" type="button">Compute minimal medium</button>
       <span id="minmedCount"></span>
     </div>
@@ -1501,7 +1529,7 @@ async function runMinimalMedium() {
     const res = await fetch("/api/minimal-medium", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model_id: MODEL_ID, growth_cutoff_fraction: cutoff }),
+      body: JSON.stringify({ model_id: MODEL_ID, growth_cutoff_fraction: cutoff, minimize_components: $("minmedFewest").checked }),
     });
     const data = await res.json();
     if (!res.ok || data.error) throw new Error(data.error || "Minimal medium computation failed");

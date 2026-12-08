@@ -14,8 +14,17 @@ def _has(value):
     return value is not None and not (isinstance(value, float) and math.isnan(value))
 
 
+_COMPARTMENT_TAIL = re.compile(r"(_[a-z]{1,3}\d?|\[[a-z]{1,3}\d?\])$")
+
+
 def _implausible(ids, settings):
-    return sorted({i for i in ids if any(tok in i.lower() for tok in settings.implausible_nutrients)})
+    """Ids whose compound name (without EX_ and the compartment tag) is one of the listed tokens, optionally followed
+    by chain-length digits (12dgr120 for 12dgr). Matching whole names, not substrings, keeps "tet" from catching every
+    id that merely contains those letters."""
+    def hit(i):
+        base = _COMPARTMENT_TAIL.sub("", re.sub(r"^ex_", "", i.lower()))
+        return any(re.fullmatch(re.escape(tok) + r"[0-9]*", base) for tok in settings.implausible_nutrients)
+    return sorted({i for i in ids if hit(i)})
 
 
 def model_findings(entry, settings):
@@ -47,7 +56,7 @@ def model_findings(entry, settings):
         if _has(m.get(key)) and m[key] < settings.namespace_warn_pct:
             flags.append(f"only {m[key]:.1f}% of {label} ids resolve to the detected namespace ({m.get(key.replace('_pct', ''))})")
 
-    if m.get("charge_zero_pct") == 100:
+    if m.get("charge_all_zero"):
         flags.append("charge is 0 for every metabolite: charge annotation is absent, so charge balancing is impossible")
     if _has(m.get("no_formula_pct")) and m["no_formula_pct"] > 5:
         flags.append(f"{m['no_formula_pct']:.1f}% of metabolites have no molecular formula")

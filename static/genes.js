@@ -72,6 +72,6 @@ function renderGenes() {
   };
   ["geneSearch", "geneFilter"].forEach(id => $(id).addEventListener("input", () => redraw()));
   redraw();
-  setTimeout(() => makeSortable("geneTable", genes, redraw), 0);
+  setTimeout(() => makeSortable("geneTable", genes, redraw, { inPlace: true }), 0);
   attachTableTools("geneTable", $("genes").querySelector(".toolbar"), GENE_TABLE_COLUMNS, () => geneCurrentRows, "genes");
 }

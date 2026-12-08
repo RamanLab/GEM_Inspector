@@ -18,7 +18,8 @@ from core.shared import (
     load_uploaded_model,
     safe_float,
     touch_model_cache,
-    wt_solution as solve_wt,
+    parsimonious_solution,
+    wt_solution_parsimonious as solve_wt,
 )
 from debugging.compare_export import build_html, build_xlsx
 from debugging.exchange_map import build_exchange_map
@@ -80,7 +81,7 @@ def api_debug_exchange_map():
         )
         with model:
             exch.knock_out()
-            ko = model.optimize()
+            ko = parsimonious_solution(model)
         ko_growth = max(0.0, safe_float(ko.objective_value) or 0.0) if ko.status == "optimal" else 0.0
         # With growth lost the solver returns an arbitrary feasible flux vector, so none is shown.
         ko_flux = ko if ko_growth > 1e-9 else None
@@ -168,7 +169,7 @@ def api_trace_map():
             else:
                 with model:
                     blocked = apply_knockouts(model, targets)
-                    sol = model.optimize()
+                    sol = parsimonious_solution(model)
                 ko_growth = max(0.0, safe_float(sol.objective_value) or 0.0) if sol.status == "optimal" else 0.0
                 # With growth lost the solver returns an arbitrary flux vector, so none is shown.
                 ko = sol if ko_growth > 1e-9 else None

@@ -47,7 +47,7 @@ def api_minimal_medium():
     model, _ = MODEL_CACHE[model_id]
 
     try:
-        report = compute_minimal_medium_report(model, growth_cutoff_fraction)
+        report = compute_minimal_medium_report(model, growth_cutoff_fraction, bool(data.get("minimize_components")))
     except Exception as exc:
         return jsonify({"error": str(exc)}), 500
 

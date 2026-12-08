@@ -247,7 +247,8 @@ def debug_exchange_to_biomass(
     start_met = model.metabolites.get_by_id(internal_metabolite_id)
 
     if solution is None:
-        solution = model.optimize()
+        from core.shared import parsimonious_solution
+        solution = parsimonious_solution(model)
     if solution.status != "optimal":
         return {"status": solution.status, "paths": [], "error": "FBA not optimal"}
 

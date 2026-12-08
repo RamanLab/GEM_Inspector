@@ -7,6 +7,7 @@ import io
 from datetime import datetime
 from html import escape
 
+import core.xlsx_helpers  # noqa: F401  (installs the cell guard)
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter

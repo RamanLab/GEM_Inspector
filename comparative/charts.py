@@ -55,7 +55,7 @@ def growth_chart(models, settings, colors):
     if len(rows) < 2:
         return ""
     left, right, top, bottom, width = 210, 36, 34, 44, 760
-    lo = min(settings["mu_min"], rows[0]["mu_per_h"]) / 3
+    lo = max(min(settings["mu_min"], rows[0]["mu_per_h"]) / 3, 1e-6)   # a zero or negative minimum would break the log scale
     hi = rows[-1]["mu_per_h"] * 4
     plot_w = width - left - right
     xs = lambda v: left + (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * plot_w

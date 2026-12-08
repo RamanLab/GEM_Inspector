@@ -14,6 +14,8 @@ producible even then" points to a gap inside the network.
 Everything runs inside `with model:` blocks, so the cached model is never
 changed.
 """
+import re
+
 from cobra import Reaction
 from cobra.util import linear_reaction_coefficients
 
@@ -30,6 +32,36 @@ def _are_partners(met, prod, biomass_rxn):
         if rxn.metabolites[met] * rxn.metabolites[prod] < 0:
             return True
     return False
+
+
+_ELEMENT = re.compile(r"([A-Z][a-z]?)(\d*\.?\d*)")
+
+
+def _atoms(formula):
+    out = {}
+    for el, n in _ELEMENT.findall(formula or ""):
+        out[el] = out.get(el, 0) + (float(n) if n else 1.0)
+    return out
+
+
+def _balancing_species(model, compartment):
+    """Water, proton, phosphate and pyrophosphate of a compartment (found by formula, so the ids can be in any
+    namespace). They are what a hydrolysis or a transfer exchanges with the medium, e.g. ATP + H2O -> ADP + Pi + H+."""
+    found = {}
+    for m in model.metabolites:
+        if m.compartment != compartment or not m.formula:
+            continue
+        a = _atoms(m.formula)
+        keys = set(a)
+        if keys == {"H", "O"} and a.get("H") == 2 and a.get("O") == 1 and not m.charge:
+            found.setdefault("h2o", m)
+        elif keys == {"H"} and a["H"] == 1 and (m.charge or 0) == 1:
+            found.setdefault("h", m)
+        elif keys <= {"H", "O", "P"} and a.get("P") == 1 and a.get("O") == 4:
+            found.setdefault("pi", m)
+        elif keys <= {"H", "O", "P"} and a.get("P") == 2 and a.get("O") == 7:
+            found.setdefault("ppi", m)
+    return list(found.values())
 
 
 def _max_production(model, biomass_rxn, met, open_exchanges, recycle=None):
@@ -50,6 +82,15 @@ def _max_production(model, biomass_rxn, met, open_exchanges, recycle=None):
             # back into the network in this variant of the test.
             for prod in recycle:
                 test.add_metabolites({prod: 1})
+            # Mass balance: converting ATP to ADP also needs water and releases phosphate and a proton. Those four
+            # small inorganic species may be exchanged freely with the surroundings in this test, and nothing
+            # else (no carbon or nitrogen), so the converted pair is a real, mass-balanced reaction and not a
+            # way of creating atoms.
+            for inorganic in _balancing_species(model, met.compartment):
+                free = Reaction(f"{TEST_ID}_{inorganic.id}")
+                free.bounds = (-1000, 1000)
+                model.add_reactions([free])
+                free.add_metabolites({inorganic: -1})
         model.objective = test
         value = model.slim_optimize(error_value=0.0)
     return 0.0 if value is None or value != value else float(value)
@@ -109,7 +150,7 @@ def compute_biomass_precursor_report(model):
                 if not cur_ok and not open_ok:
                     partners = [p for p, c in rxn.metabolites.items()
                                 if c > 0 and p is not met and _are_partners(met, p, rxn)]
-                    candidates = ([partners] if len(partners) > 1 else []) + [[p] for p in partners]
+                    candidates = [[p] for p in partners]   # one partner at a time: one ATP gives one ADP, not ADP + AMP
                     rec_ok = any(_max_production(model, rxn, met, False, recycle=c) > EPS for c in candidates)
                 precursors.append({
                     "id": met.id, "name": met.name or "", "compartment": met.compartment,
